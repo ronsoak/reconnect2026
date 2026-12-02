@@ -254,6 +254,10 @@ input:focus-visible {
   box-shadow: none;
 }
 
+.site-search__hint {
+  display: none;
+}
+
 .site-search__button {
   position: absolute;
   top: 0.3rem;
@@ -2010,6 +2014,22 @@ input:focus-visible {
 @media screen and (max-width: 768px) {
   .site-search__input::placeholder {
     opacity: 0;
+  }
+
+  .site-search__input:placeholder-shown + .site-search__hint {
+    position: absolute;
+    top: 50%;
+    right: 6.5rem;
+    left: 1.15rem;
+    display: block;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateY(-50%);
   }
 
   .filter-bar__controls {

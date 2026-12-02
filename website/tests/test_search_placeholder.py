@@ -22,6 +22,8 @@ class SearchPlaceholderTests(TestCase):
         response = self.client.get("/")
         self.assertContains(response, 'placeholder="Find a dragon"')
         self.assertContains(response, 'class="input site-search__input"')
+        self.assertContains(response, '<label class="visually-hidden" for="site-search-input">Search articles</label>', html=True)
+        self.assertContains(response, '<span class="site-search__hint" aria-hidden="true">Search articles</span>', html=True)
         self.assertContains(response, '>Search</button>')
 
     def test_shared_header_orders_navigation_before_search(self):
