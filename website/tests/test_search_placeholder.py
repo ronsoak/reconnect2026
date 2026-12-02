@@ -29,7 +29,7 @@ class SearchPlaceholderTests(TestCase):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
-                header = response.content.decode().split("</header>", 1)[0]
+                header = response.content.decode().split('<main class="site-main">', 1)[0]
                 self.assertLess(header.index('class="site-brand"'), header.index('class="site-menu"'))
                 self.assertLess(header.index('class="site-menu"'), header.index('class="site-search"'))
                 self.assertEqual(header.count('role="search"'), 1)

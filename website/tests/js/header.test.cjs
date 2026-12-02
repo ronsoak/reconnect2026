@@ -21,24 +21,34 @@ function render(total, reduced = false) {
     },
     querySelector: selector => selector.endsWith("animated") ? animated : final,
   };
+  const top = { getBoundingClientRect: () => ({ height: 60 }) };
   const header = {
     getBoundingClientRect: () => ({ height: 100 }),
-    querySelector: () => counter,
+    querySelector: selector => selector === ".site-header__top" ? top : counter,
+  };
+  const properties = new Map();
+  let resize;
+  const mobile = {
+    matches: false,
+    addEventListener: (_, listener) => { mobile.change = listener; },
   };
   let nextFrame = 0;
   vm.runInNewContext(source, {
     document: {
       querySelector: () => header,
-      documentElement: { style: { setProperty() {} } },
+      documentElement: { style: { setProperty: (name, value) => properties.set(name, value) } },
     },
     window: {
-      matchMedia: () => ({
+      matchMedia: query => query.includes("max-width") ? mobile : ({
         matches: reduced,
         addEventListener: (_, listener) => listeners.add(listener),
         removeEventListener: (_, listener) => listeners.delete(listener),
       }),
     },
-    ResizeObserver: class { observe() {} },
+    ResizeObserver: class {
+      constructor(callback) { resize = callback; }
+      observe() {}
+    },
     performance: { now: () => 100 },
     requestAnimationFrame(callback) {
       frames.set(++nextFrame, callback);
@@ -47,7 +57,12 @@ function render(total, reduced = false) {
     cancelAnimationFrame: id => frames.delete(id),
   });
   return {
-    animated, final, classes, frames, listeners,
+    animated, final, classes, frames, listeners, properties,
+    setMobile(matches) {
+      mobile.matches = matches;
+      mobile.change();
+    },
+    resize() { resize(); },
     tick(elapsed) {
       const callbacks = Array.from(frames.values());
       frames.clear();
@@ -58,6 +73,17 @@ function render(total, reduced = false) {
     },
   };
 }
+
+test("scroll offset follows the sticky portion at each breakpoint and after resizing", () => {
+  const fixture = render(0);
+  assert.equal(fixture.properties.get("--site-header-height"), "100px");
+  fixture.setMobile(true);
+  assert.equal(fixture.properties.get("--site-header-height"), "60px");
+  fixture.resize();
+  assert.equal(fixture.properties.get("--site-header-height"), "60px");
+  fixture.setMobile(false);
+  assert.equal(fixture.properties.get("--site-header-height"), "100px");
+});
 
 test("count-up keeps the accessible final value and reaches it within 250ms", () => {
   const fixture = render(1234567);

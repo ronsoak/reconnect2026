@@ -241,8 +241,9 @@ Tests: `python manage.py test website.tests.test_configuration`.
 ## Editing the About page
 
 The shared header keeps the logo and navigation on its top row, with a full-width
-search row underneath at all screen sizes. The entire header, including feed
-options when present, stays pinned to the top while scrolling. Its markup is in
+search row underneath at all screen sizes. On phones, only the logo and menu
+stay pinned while the search and feed options scroll with the page; on wider
+screens the entire header stays pinned. Its markup is in
 `templates/components/header.html` and layout is in `static/css/custom.css`.
 The logo is `static/images/branding/reconnect_full_title.svg`; its width scales
 with the screen via `.site-brand__logo`.
@@ -278,7 +279,7 @@ The main menu (`templates/components/menu.html`) shows Home, Publications and
 About as outlined round buttons, highlighting the current section. At 768px and
 below `static/js/menu.js` collapses them behind a hamburger toggle (Escape or an
 outside click closes it); without JavaScript the links stay visible.
-`static/js/header.js` measures its responsive height so anchor/focus scrolling
+`static/js/header.js` measures the sticky portion so anchor/focus scrolling
 clears it and filter dropdowns fit the remaining viewport. Dropdowns otherwise
 show every option; when a short window makes one scroll, a fade at the bottom
 edge shows there are more options.
@@ -344,6 +345,8 @@ Ordinary article cards place categories, title and publication below the image
 on a solid, theme-aware surface. Highlight Reel cards retain full-card images
 with white text on a dark bottom scrim. Existing card sizes, image fallbacks and
 broken-image handling are preserved; advert cards keep their separate presentation.
+Grid rows are at least 17rem tall and can grow when card text needs more room,
+so publication names remain visible on narrow screens.
 With a mouse, article cards tilt slightly on hover and return smoothly on exit
 (160ms). Touch devices and reduced-motion preferences keep cards stationary;
 the existing hover text feedback and keyboard focus indicators remain.

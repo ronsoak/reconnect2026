@@ -1,12 +1,16 @@
 {% load static footer_tags %}
 {% footer_article_count as header_article_count %}
-<header class="site-header">
-  <div class="container">
-    <div class="site-header__masthead">
+<div class="site-header">
+  <header class="site-header__top">
+    <div class="container site-header__top-inner">
       <a href="{% url 'home' %}" class="site-brand" aria-label="Reconnect home">
         <img src="{% static 'images/branding/reconnect_full_title.svg' %}" alt="Reconnect" class="site-brand__logo" width="1450" height="148">
       </a>
       {% include "components/menu.html" %}
+    </div>
+  </header>
+  <div class="container site-header__details">
+    <div class="site-header__details-inner">
       <p class="site-header__tagline">For all things games writing</p>
       <p class="site-header__count">
         <span class="site-header__count-number" data-header-count="{{ header_article_count|stringformat:'d' }}">
@@ -19,4 +23,4 @@
     </div>
   </div>
   {% if not hide_filters %}{% include "components/filter_bar.html" %}{% endif %}
-</header>
+</div>

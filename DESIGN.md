@@ -192,12 +192,14 @@ quiet.
 The page uses a centered Bulma container around a full-width paper ground. The
 masthead keeps the logo, Home/Publications/About navigation, tagline, public
 article count and search together. Search occupies a full-width row. At 768px and
-below, navigation collapses behind the menu toggle; without JavaScript links remain visible.
+below, navigation collapses behind the menu toggle, and only the logo and menu
+remain sticky while the rest scrolls away; without JavaScript links remain visible.
 Feed controls form a separate rail, with the filters and feed navigation
 stacking on smaller screens.
 
 The feed is a CSS grid with two columns up to 768px, three from 769px and four
-from 1024px, on a fixed `17rem` row unit. A small card fills one cell, a medium
+from 1024px, on a `17rem` minimum row unit that grows for longer card content.
+A small card fills one cell, a medium
 card is one column wide and two rows tall, and a large card is two columns wide
 and two rows tall. Dense packing lets small cards fill the gaps beside the
 larger ones. Widget-containing grids use row flow plus a responsive JavaScript
@@ -209,8 +211,8 @@ Use generous space above page headings, tighter spacing inside controls and
 cards, and consistent gutters between columns. Search results retain the same
 compact card language without adverts; About uses a narrow reading measure.
 
-**The Grid-Unit Rule.** Card sizes are whole multiples of one small cell; never
-use arbitrary heights or widths.
+**The Grid-Unit Rule.** Cards span whole grid cells, not arbitrary grid tracks.
+Rows may grow when needed to keep card text visible.
 
 ## Elevation & Depth
 

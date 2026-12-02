@@ -2,16 +2,21 @@
 (function () {
   const header = document.querySelector(".site-header");
   if (!header) return;
+  const top = header.querySelector(".site-header__top");
+  const mobile = window.matchMedia("(max-width: 768px)");
 
   function updateHeight() {
     document.documentElement.style.setProperty(
       "--site-header-height",
-      `${header.getBoundingClientRect().height}px`
+      `${(mobile.matches ? top : header).getBoundingClientRect().height}px`
     );
   }
 
   updateHeight();
-  new ResizeObserver(updateHeight).observe(header);
+  const observer = new ResizeObserver(updateHeight);
+  observer.observe(header);
+  observer.observe(top);
+  mobile.addEventListener("change", updateHeight);
 
   const counter = header.querySelector("[data-header-count]");
   if (!counter) return;

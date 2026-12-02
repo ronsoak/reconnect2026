@@ -148,7 +148,7 @@
       for (var y = row; y < row + height; y++) {
         if (!occupied[y]) occupied[y] = [];
         for (var x = column; x < column + width; x++) occupied[y][x] = true;
-        templates[y] = fullWidth ? "auto" : "17rem";
+        templates[y] = fullWidth ? "auto" : "minmax(17rem, auto)";
       }
       placements.set(node, { row: row, column: column, height: height, width: width });
       end = Math.max(end, row + height);

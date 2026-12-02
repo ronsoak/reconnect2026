@@ -171,3 +171,10 @@ test("ticker takes the first complete row after ten cards and pushes later widge
   assert.equal(grid.children.indexOf(ticker), 12);
   assert.equal(ticker.style.gridRow, "4 / span 1");
 });
+
+test("widget layout allows ordinary rows to grow for long card content", () => {
+  const { grid } = render(4, Array(40).fill("small"), { 12: "ticker" });
+  const rows = grid.style.gridTemplateRows;
+  assert.match(rows, /minmax\(17rem, auto\)/);
+  assert.match(rows, /\bauto\b/);
+});

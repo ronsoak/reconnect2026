@@ -68,8 +68,12 @@ input:focus-visible {
   background: var(--page);
 }
 
-.site-header > .container {
+.site-header__top-inner {
   padding-top: 1.15rem;
+}
+
+.site-header__details {
+  margin-top: 0.6rem;
   padding-bottom: 1.15rem;
 }
 
@@ -77,28 +81,36 @@ input:focus-visible {
    bar and page content the same 1rem side padding. From 1024px up the
    container supplies its own margins, so everything shares one left edge. */
 @media screen and (max-width: 1023px) {
-  .site-header > .container,
+  .site-header__top-inner,
+  .site-header__details,
   .filter-bar__inner,
   .site-main > .container {
     padding-inline: 1rem;
   }
 }
 
-.site-header__masthead {
+.site-header__top-inner,
+.site-header__details-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "brand menu"
-    "tagline count"
-    "search search";
   align-items: center;
   gap: 1rem 1.25rem;
+}
+
+.site-header__top-inner {
+  grid-template-areas: "brand menu";
+}
+
+.site-header__details-inner {
+  grid-template-areas:
+    "tagline count"
+    "search search";
 }
 
 /* Second header row: subtitle under the logo, article count under the menu. */
 .site-header__tagline,
 .site-header__count {
-  margin: -0.4rem 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: clamp(0.85rem, 1.6vw, 1rem);
   font-weight: 500;
@@ -163,8 +175,24 @@ input:focus-visible {
 /* On phones the logo fills whatever space the menu leaves on the top row,
    with a tighter gap so it can be as large as possible. */
 @media screen and (max-width: 768px) {
-  .site-header__masthead {
+  .site-header {
+    display: contents;
+  }
+
+  .site-header__top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--page);
+  }
+
+  .site-header__top-inner {
+    padding-bottom: 0.4rem;
     column-gap: 0.75rem;
+  }
+
+  .site-header__details {
+    margin-top: 0.2rem;
   }
 
   .site-brand {
@@ -626,7 +654,7 @@ input:focus-visible {
   --feed-columns: 2;
   display: grid;
   grid-template-columns: repeat(var(--feed-columns), minmax(0, 1fr));
-  grid-auto-rows: 17rem;
+  grid-auto-rows: minmax(17rem, auto);
   /* Dense packing lets small cards fill the gaps beside medium and large cards */
   grid-auto-flow: row dense;
   gap: var(--feed-gap);
@@ -647,6 +675,10 @@ input:focus-visible {
 
 .feed-grid > .feed-card {
   margin: 0;
+}
+
+.feed-grid > .feed-card--article {
+  min-height: min-content;
 }
 
 .feed-grid:has([data-feed-widget]) {
@@ -1046,6 +1078,7 @@ input:focus-visible {
 }
 
 .feed-card__category {
+  max-width: 100%;
   margin: 0 0 0.5rem;
   line-height: 1;
 }
@@ -1123,6 +1156,7 @@ input:focus-visible {
   color: var(--ink);
   font: 700 1.04rem/1.28 "Manrope", sans-serif;
   letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
@@ -1155,6 +1189,7 @@ input:focus-visible {
 .feed-card__source span {
   color: var(--ink);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .feed-card--text .feed-card__content {
@@ -2024,8 +2059,11 @@ input:focus-visible {
 }
 
 @media screen and (max-width: 480px) {
-  .site-header > .container {
+  .site-header__top-inner {
     padding-top: 0.9rem;
+  }
+
+  .site-header__details {
     padding-bottom: 0.9rem;
   }
 
