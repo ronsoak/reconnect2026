@@ -257,7 +257,8 @@ the card, with white text over a dark bottom scrim.
 - **Newest Sites:** Keep five linked names in a white widget, with
   larger site-name headings, site type beneath and wrapping Focus tags below that.
   Separate entries with a compact `0.65rem` gap, not rules. Missing metadata is omitted; long
-  entries scroll within the existing responsive card footprint.
+  entries scroll within the existing responsive card footprint, with a bottom
+  shadow indicating more content until the end of the list.
 
 ### Inputs / Fields
 - **Style:** White search field with charcoal text, quiet-divider border and

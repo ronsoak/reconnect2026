@@ -373,6 +373,7 @@ Each entry has a larger linked site name, followed by its site type (when set)
 and wrapping Focus tags. A compact 0.65rem gap separates entries instead of divider lines.
 Long names wrap rather than being truncated. The list scrolls within the existing
 card footprint when the five entries need more room, including on phones.
+A subtle bottom shadow signals more sites below and disappears at the end.
 
 The widget is additional to the article/advert quota. It follows the ticker,
 with at least ten ordinary cards and two complete rows between them.

@@ -910,6 +910,10 @@ input:focus-visible {
   margin: 0;
   padding: 0.15rem 0.25rem;
   list-style: none;
+  background:
+    linear-gradient(transparent, var(--newest-bg) 70%) 0 100% / 100% 2.5rem no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, var(--shadow), transparent) 0 100% / 100% 0.85rem no-repeat scroll,
+    var(--newest-bg);
 }
 
 .newest-additions__site {
