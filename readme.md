@@ -278,7 +278,7 @@ the count-up (or finish it immediately if enabled mid-animation); without
 JavaScript the final value is shown normally.
 The main menu (`templates/components/menu.html`) shows Home, Publications and
 About as outlined round buttons, highlighting the current section. At 768px and
-below `static/js/menu.js` collapses them behind a hamburger toggle (Escape or an
+below `static/js/menu.js` collapses them behind a rounded-square hamburger toggle (Escape or an
 outside click closes it); without JavaScript the links stay visible.
 `static/js/header.js` measures the sticky portion so anchor/focus scrolling
 clears it and filter dropdowns fit the remaining viewport. Dropdowns otherwise
