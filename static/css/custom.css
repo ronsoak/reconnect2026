@@ -1191,6 +1191,8 @@ input:focus-visible {
   z-index: 1;
   flex: 0 0 auto;
   margin-top: auto;
+  /* Let the card clip the scrim, rather than Bulma's larger content corners. */
+  border-radius: 0;
   background: linear-gradient(rgb(0 0 0 / 82%), rgb(0 0 0 / 94%));
 }
 
