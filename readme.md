@@ -417,7 +417,8 @@ click this month are excluded. This uses current-month `Clicks` records, not
 `Analytics` snapshots, avoiding double-counting when a month is aggregated.
 Keep current-month click records; the normal purge policy retains them.
 
-The full-width Highlight Reel uses existing article cards and local image
+The full-width Highlight Reel labels these picks "Popular this month" and uses
+existing article cards and local image
 fallbacks. All three cards display together in equal-width columns when the
 widget has at least 600px of available width; on phones they become a swipeable
 row that snaps one card at a time, with the next card peeking in.

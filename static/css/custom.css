@@ -712,10 +712,9 @@ input:focus-visible {
 
 .highlight-reel__header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
   margin-block: 0.5rem 1rem;
 }
 
@@ -723,6 +722,13 @@ input:focus-visible {
   color: var(--ink);
   font-family: "DM Sans", sans-serif;
   font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.highlight-reel__description {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 /* Narrow reels (phones) are a swipeable row: one card in view with the next

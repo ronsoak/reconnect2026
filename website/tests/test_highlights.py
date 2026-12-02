@@ -89,6 +89,7 @@ class HighlightTests(TestCase):
         cards = response.context["highlight_cards"]
         self.assertEqual(len({card.item.pk for card in cards}), 3)
         self.assertContains(response, 'id="highlight-reel-title"', count=1)
+        self.assertContains(response, '<p class="highlight-reel__description">Popular this month</p>', html=True)
         self.assertContains(response, 'src="/static/js/feed_widgets.js"')
         self.assertContains(response, 'class="highlight-reel__item"', count=3)
         self.assertNotContains(response, 'aria-roledescription="carousel"')
