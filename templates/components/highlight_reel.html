@@ -5,7 +5,7 @@
   <div class="highlight-reel__cards">
     {% for card in highlight_cards %}
       <div class="highlight-reel__item">
-        {% include "components/article_card.html" %}
+        {% include "components/article_card.html" with overlay=True %}
       </div>
     {% endfor %}
   </div>

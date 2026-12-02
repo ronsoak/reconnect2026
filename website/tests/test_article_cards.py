@@ -35,3 +35,9 @@ class ArticleCardTests(SimpleTestCase):
                     self.assertIn("Games", html)
                     self.assertIn("Tabletop", html)
                     self.assertNotIn("Geek Culture", html)
+                    self.assertNotIn("feed-card--overlay", html)
+                    highlight_html = render_to_string(
+                        "components/highlight_reel.html",
+                        {"highlight_cards": [FeedCard("article", article, size)]},
+                    )
+                    self.assertIn("feed-card--overlay", highlight_html)
