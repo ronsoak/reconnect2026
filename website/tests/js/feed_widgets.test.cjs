@@ -61,7 +61,10 @@ function verify(grid, columns) {
       segment = row;
     }
     if (kind) {
+      if (!last) assert.ok(count >= 10, "ten ordinary cards precede the first widget");
       if (last) {
+        assert.ok(["ticker", "newest", "highlight"].indexOf(kind) >
+          ["ticker", "newest", "highlight"].indexOf(last.kind), "widget order stays locked");
         assert.ok(count - last.count >= 10);
         let complete = 0;
         for (let r = last.end; r < row - 1; r++) {
@@ -69,7 +72,7 @@ function verify(grid, columns) {
         }
         assert.ok(complete >= 2);
       }
-      last = { count, end: row - 1 + height };
+      last = { kind, count, end: row - 1 + height };
     } else count++;
     for (let r = row - 1; r < row - 1 + height; r++) {
       occupied[r] ??= [];
@@ -87,7 +90,7 @@ test("full-width widgets use completely filled breaks across card mixes and widt
     for (let seed = 0; seed < 30; seed++) {
       const sizes = Array.from({ length: 100 }, (_, i) =>
         i === 0 || (i + seed) % 11 === 0 ? "large" : (i + seed) % 3 === 0 ? "medium" : "small");
-      const { grid } = render(columns, sizes, { 20: "newest", 45: "ticker", 75: "highlight" });
+      const { grid } = render(columns, sizes, { 10: "ticker", 20: "newest", 30: "highlight" });
       verify(grid, columns);
       visible += grid.children.filter(n => !n.hidden && ["ticker", "highlight"].includes(n.dataset.feedWidget)).length;
     }
@@ -124,7 +127,7 @@ test("Newest Sites spans the full row, one row tall, on the two-column grid", ()
 test("resize and image-failure size changes recalculate from original cards", () => {
   const fixture = render(4,
     Array.from({ length: 100 }, (_, i) => i % 5 ? "small" : "large"),
-    { 20: "newest", 45: "ticker", 75: "highlight" });
+    { 10: "ticker", 20: "newest", 30: "highlight" });
   for (const columns of [3, 2, 4]) {
     fixture.resize(columns);
     verify(fixture.grid, columns);
@@ -142,4 +145,29 @@ test("an impossible short boundary omits the widget without losing cards", () =>
   assert.ok(grid.children.find(n => n.dataset.feedWidget).hidden);
   assert.equal(originals.filter(n => !n.hidden).length, 10);
   verify(grid, 4);
+});
+
+test("widgets stay in fixed visual and source order across viewport changes", () => {
+  const fixture = render(4, Array.from({ length: 100 }, (_, i) =>
+    i % 7 === 0 ? "large" : i % 3 === 0 ? "medium" : "small"),
+  { 10: "ticker", 20: "newest", 30: "highlight" });
+  for (const columns of [4, 3, 2, 4]) {
+    fixture.resize(columns);
+    verify(fixture.grid, columns);
+    const widgets = fixture.grid.children.filter(n => n.dataset.feedWidget && !n.hidden);
+    assert.deepEqual(widgets.map(n => n.dataset.feedWidget), ["ticker", "newest", "highlight"]);
+    const rows = widgets.map(n => Number(n.style.gridRow.match(/\d+/)[0]));
+    assert.ok(rows[0] < rows[1] && rows[1] < rows[2]);
+  }
+});
+
+test("ticker takes the first complete row after ten cards and pushes later widgets back", () => {
+  const { grid } = render(4, Array(60).fill("small"),
+    { 10: "ticker", 20: "newest", 30: "highlight" });
+  verify(grid, 4);
+  const widgets = grid.children.filter(n => n.dataset.feedWidget && !n.hidden);
+  assert.deepEqual(widgets.map(n => n.dataset.feedWidget), ["ticker", "newest", "highlight"]);
+  const ticker = widgets[0];
+  assert.equal(grid.children.indexOf(ticker), 12);
+  assert.equal(ticker.style.gridRow, "4 / span 1");
 });

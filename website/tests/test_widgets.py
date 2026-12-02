@@ -104,8 +104,8 @@ class NewestAdditionsTests(TestCase):
                 [self.sites[0].pk],
             )
 
-    def test_actual_markup_position_at_both_random_boundaries(self):
-        for after in (10, 49):
+    def test_actual_markup_position_at_source_targets(self):
+        for after in (10, 20):
             with self.subTest(after=after), patch(
                 "website.widgets.widget_slots",
                 return_value=[{"kind": "newest", "after": after}],
@@ -120,8 +120,8 @@ class NewestAdditionsTests(TestCase):
         keep = list(Articles.objects.order_by("pk").values_list("pk", flat=True)[:10])
         Articles.objects.exclude(pk__in=keep).delete()
         response = self.client.get("/")
-        self.assertEqual(response.context["widget_slots"], [{"kind": "newest", "after": 10}])
-        self.assertContains(response, "Newest Sites")
+        self.assertEqual(response.context["widget_slots"], [{"kind": "ticker", "after": 10}])
+        self.assertNotContains(response, 'id="newest-additions-title"')
 
     def test_short_and_empty_feeds_omit_widget(self):
         keep = list(Articles.objects.order_by("pk").values_list("pk", flat=True)[:9])
@@ -154,6 +154,11 @@ class NewestAdditionsTests(TestCase):
                     self.assertContains(response, 'src="/static/js/feed_widgets.js"')
                     self.assertNotContains(response, 'class="refresh-button')
                     self.assertEqual(response.context["page_obj"].number, page)
+                    self.assertEqual(response.context["widget_slots"], [
+                        {"kind": "ticker", "after": 10},
+                        {"kind": "newest", "after": 20},
+                        {"kind": "highlight", "after": 30},
+                    ])
                     self.assertEqual(
                         [card.item.pk for card in response.context["cards"]],
                         [article.pk for article in response.context["page_obj"].object_list],

@@ -7,32 +7,36 @@
 
   function layout() {
     var columns = Number(getComputedStyle(grid).getPropertyValue("--feed-columns"));
-    var sequence = nodes.slice();
+    var sequence = nodes.filter(function (node) { return !node.dataset.feedWidget; });
     var shrunk = new Set();
     var omitted = new Set();
+    var previous = null;
 
     // Trial layouts contain no DOM writes. Prefer a later natural boundary over resizing.
-    nodes.filter(function (node) {
-      return node.dataset.feedWidget === "ticker" || node.dataset.feedWidget === "highlight";
-    }).forEach(function (widget) {
-      var start = sequence.indexOf(widget);
-      sequence.splice(start, 1);
-      var limit = start;
-      while (limit < sequence.length && !sequence[limit].dataset.feedWidget) limit++;
+    nodes.filter(function (node) { return node.dataset.feedWidget; }).forEach(function (widget) {
+      var start = nodes.slice(0, nodes.indexOf(widget)).filter(function (node) {
+        return !node.dataset.feedWidget;
+      }).length;
+      if (previous) start = Math.max(start, sequence.indexOf(previous) + 11);
+      var limit = sequence.length;
+      if (start > limit) {
+        omitted.add(widget);
+        return;
+      }
+      var fullWidth = widget.dataset.feedWidget !== "newest";
       var chosen = -1;
       for (var index = start; index <= limit; index++) {
-        var trial = pack(sequence.slice(0, index), shrunk);
-        if (trial.clean && trial.allowsWidget) {
+        var prefix = sequence.slice(0, index);
+        var trial = pack(prefix, shrunk);
+        if (fullWidth ? trial.clean && trial.allowsWidget :
+            pack(prefix.concat(widget), shrunk).placements.has(widget)) {
           chosen = index;
           break;
         }
       }
       if (chosen < 0) {
         // Search the nearest eight eligible cards, fewest size changes first.
-        var segment = 0;
-        for (var before = 0; before < start; before++) {
-          if (["ticker", "highlight"].includes(sequence[before].dataset.feedWidget)) segment = before + 1;
-        }
+        var segment = previous ? sequence.indexOf(previous) + 1 : 0;
         var candidates = sequence.slice(segment, limit).filter(function (node) {
           return !node.dataset.feedWidget && node !== nodes[0] &&
             !node.classList.contains("feed-card--advert") &&
@@ -60,6 +64,7 @@
         omitted.add(widget);
       } else {
         sequence.splice(chosen, 0, widget);
+        previous = widget;
       }
     });
 

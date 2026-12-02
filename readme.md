@@ -371,9 +371,10 @@ and wrapping Focus tags. A compact 0.65rem gap separates entries instead of divi
 Long names wrap rather than being truncated. The list scrolls within the existing
 card footprint when the five entries need more room, including on phones.
 
-The widget is additional to the article/advert quota. On each refresh its
-position is randomly chosen from 11 through 50 (or the end of a shorter feed),
-after at least ten existing cards. Feeds with fewer than ten cards omit it.
+The widget is additional to the article/advert quota. It follows the ticker,
+with at least ten ordinary cards and two complete rows between them.
+If there is no ticker content, Newest Sites is the first widget, after at least
+ten cards. Short feeds omit widgets that cannot meet the spacing rules.
 Search and publication-specific feeds do not include it.
 Placement refers to source/card order; the dense responsive grid may fill gaps
 with later cards.
@@ -389,8 +390,9 @@ full-strength brand-green background (#00ef6c) with dark text.
 `templates/components/article_ticker.html` renders a static list without
 JavaScript. `static/js/feed_widgets.js` coordinates its full-width row with the
 other widgets; `static/js/ticker.js` only manages the scrolling text.
-The ticker waits for a filled, flat grid boundary near its randomized target
-rather than forcing a break with empty cells. It is additional to the card quota.
+The ticker is the first widget, at the earliest filled, flat grid boundary
+after at least ten ordinary cards, rather than forcing a break with empty cells.
+It is additional to the card quota.
 
 Titles are separated by `|`. Motion is a linear CSS transform at about 40 pixels
 per second and pauses on mouse hover, without a visible pause button.
@@ -425,13 +427,15 @@ Missing/broken images retain the existing local fallback and text-card behavior.
 
 Widgets are additional to the ordinary card quota. Their source positions are
 planned independently on every page, including later pagination pages on Newest
-and Popular, without changing the ordinary articles' ordering or pagination. Positions are
-spread across the feed, jittered, and their order shuffled on refresh; Newest
-Additions stays after 10-49 ordinary cards. There must be at least **10 ordinary
+and Popular, without changing the ordinary articles' ordering or pagination.
+The order is fixed: **Ticker, Newest Sites, Highlight Reel**, omitting widgets
+without matching content. Source targets are after 10, 20 and 30 ordinary cards
+when all three are available. There must be at least **10 ordinary
 article/advert cards and two fully occupied grid rows between visible widgets**.
 The shared layout recalculates on resize and ordinary card image failures,
-reserving clean full-width rows for the ticker and reel. Targets may move later,
-up to the next widget, to find a completely filled boundary. If no natural
+reserving clean full-width rows for the ticker and reel. Targets move later as
+needed for spacing and filled boundaries, pushing subsequent widgets back
+rather than allowing them to overtake. If no natural
 boundary exists, the planner tries the fewest size reductions among up to eight
 nearby medium/large article cards. The first card and adverts are never resized.
 Ordinary card order, counts and pagination are preserved; nothing is duplicated
@@ -439,8 +443,8 @@ or pulled forward. Small cards can fill beside Newest Sites on tablet and deskto
 Responsive recalculation starts from the original sizes, so temporary reductions
 do not persist when the new layout no longer needs them.
 
-Short feeds first omit excess widgets in this priority order: retain Newest
-Additions, then ticker, then Highlight Reel. Fewer than ten ordinary cards
+Short feeds retain available widgets in the same fixed priority order: ticker,
+Newest Sites, then Highlight Reel. Fewer than ten ordinary cards
 omits all widgets. The browser omits later widgets if their targets cannot meet
 the complete-row spacing rule or a gap-free boundary at that viewport. With JavaScript disabled,
 source-order card spacing remains, but exact filled-row spacing is not measured.

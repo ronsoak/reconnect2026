@@ -1,4 +1,3 @@
-import random
 from datetime import timedelta
 
 from django.test import SimpleTestCase, TestCase
@@ -9,21 +8,24 @@ from website.widgets import highlight_pool, widget_slots
 
 
 class WidgetSlotTests(SimpleTestCase):
-    def test_spacing_range_randomization_and_short_feeds(self):
-        orders = set()
+    def test_fixed_order_earliest_targets_and_short_feeds(self):
         for count in (0, 3, 9, 10, 19, 20, 29, 30, 50, 100, 250):
-            for seed in range(30):
-                slots = widget_slots(count, ["newest", "ticker", "highlight"], random.Random(seed))
-                orders.add(tuple(slot["kind"] for slot in slots))
-                previous = 0
-                for index, slot in enumerate(slots):
-                    self.assertGreaterEqual(slot["after"] - previous, 10)
-                    self.assertLessEqual(slot["after"], count)
-                    if slot["kind"] == "newest":
-                        self.assertLessEqual(slot["after"] + index, 49)
-                    previous = slot["after"]
-        self.assertIn(("newest", "ticker", "highlight"), orders)
-        self.assertIn(("highlight", "newest", "ticker"), orders)
+            with self.subTest(count=count):
+                self.assertEqual(
+                    widget_slots(count, ["highlight", "newest", "ticker"]),
+                    [
+                        {"kind": kind, "after": 10 * (index + 1)}
+                        for index, kind in enumerate(
+                            ("ticker", "newest", "highlight")[:count // 10]
+                        )
+                    ],
+                )
+
+    def test_missing_widgets_do_not_reserve_empty_slots(self):
+        self.assertEqual(widget_slots(20, ["highlight", "newest"]), [
+            {"kind": "newest", "after": 10},
+            {"kind": "highlight", "after": 20},
+        ])
 
 
 class HighlightTests(TestCase):

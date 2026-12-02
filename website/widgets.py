@@ -44,34 +44,13 @@ def highlight_pool(category_ids=None, tag_ids=None, today=None):
     return pool
 
 
-def widget_slots(card_count, kinds, rng=None):
-    """Evenly distributed, jittered targets with ten ordinary cards between widgets."""
-    rng = rng or random
-    kinds = list(kinds[:card_count // WIDGET_MIN_CARDS])
-    if not kinds:
-        return []
-    positions = []
-    previous = 0
-    for index in range(len(kinds)):
-        target = card_count * (index + 1) // (len(kinds) + 1)
-        low = max(previous + WIDGET_MIN_CARDS, target - 5)
-        high = min(card_count - WIDGET_MIN_CARDS * (len(kinds) - index - 1), target + 5)
-        position = rng.randint(low, max(low, high))
-        positions.append(position)
-        previous = position
-    # Newest Sites retains its existing position-11-through-50 rule.
-    rng.shuffle(kinds)
-    if "newest" in kinds:
-        eligible = [
-            index for index, position in enumerate(positions) if position + index <= 49
-        ]
-        if not eligible:
-            positions[0] = 49
-            eligible = [0]
-        index = rng.choice(eligible)
-        kinds.remove("newest")
-        kinds.insert(index, "newest")
-    return [{"kind": kind, "after": position} for kind, position in zip(kinds, positions)]
+def widget_slots(card_count, kinds):
+    """Fixed widget order and earliest targets, ten ordinary cards apart."""
+    ordered = [kind for kind in ("ticker", "newest", "highlight") if kind in kinds]
+    return [
+        {"kind": kind, "after": WIDGET_MIN_CARDS * (index + 1)}
+        for index, kind in enumerate(ordered[:card_count // WIDGET_MIN_CARDS])
+    ]
 
 
 def dynamic_widgets(cards, category_ids=None, tag_ids=None):
