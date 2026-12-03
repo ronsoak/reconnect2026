@@ -91,6 +91,63 @@ class EnvironmentValidationTests(SimpleTestCase):
         for name, value in values.items():
             self.assertEqual(loaded[name], value if name == "API_ANON_THROTTLE_RATE" else int(value))
 
+    def test_local_sqlite_and_production_postgresql_settings(self):
+        path = str(Path(settings.BASE_DIR) / "reconnect/settings.py")
+        local = {
+            "DEBUG": "True", "SECRET_KEY": "local-test-key", "DATABASE_URL": "",
+            "ALLOWED_HOSTS": "localhost,127.0.0.1",
+        }
+        with patch.dict(os.environ, local):
+            loaded = runpy.run_path(path)
+        self.assertEqual(loaded["DATABASES"]["default"]["ENGINE"], "django.db.backends.sqlite3")
+        self.assertFalse(loaded["SECURE_SSL_REDIRECT"])
+
+        production = {
+            "DEBUG": "False", "SECRET_KEY": "production-test-key",
+            "DATABASE_URL": "postgresql://testuser:testpass@db.example:5432/reconnect",
+            "ALLOWED_HOSTS": "example.com, healthcheck.railway.app",
+            "CSRF_TRUSTED_ORIGINS": "https://example.com",
+            "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "SECURE_HSTS_SECONDS": "300",
+        }
+        with patch.dict(os.environ, production):
+            loaded = runpy.run_path(path)
+        database = loaded["DATABASES"]["default"]
+        self.assertEqual(database["ENGINE"], "django.db.backends.postgresql")
+        self.assertEqual((database["HOST"], database["PORT"], database["NAME"]), ("db.example", 5432, "reconnect"))
+        self.assertEqual(loaded["ALLOWED_HOSTS"], ["example.com", "healthcheck.railway.app"])
+        self.assertEqual(loaded["CSRF_TRUSTED_ORIGINS"], ["https://example.com"])
+        self.assertTrue(loaded["SESSION_COOKIE_SECURE"])
+        self.assertTrue(loaded["CSRF_COOKIE_SECURE"])
+        self.assertTrue(loaded["SECURE_SSL_REDIRECT"])
+        self.assertEqual(loaded["SECURE_PROXY_SSL_HEADER"], ("HTTP_X_FORWARDED_PROTO", "https"))
+        self.assertEqual(loaded["SECURE_HSTS_SECONDS"], 300)
+        self.assertEqual(loaded["SECURE_SSL_REDIRECT_EXEMPT"], [r"^healthz/$"])
+
+    def test_production_rejects_missing_or_unsafe_configuration(self):
+        base = {
+            "DEBUG": "False", "SECRET_KEY": "production-test-key",
+            "DATABASE_URL": "postgresql://testuser:testpass@db.example/reconnect",
+            "ALLOWED_HOSTS": "example.com", "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "SECURE_HSTS_SECONDS": "0",
+        }
+        cases = (
+            ("SECRET_KEY", "", "SECRET_KEY"),
+            ("DATABASE_URL", "", "DATABASE_URL"),
+            ("DATABASE_URL", "sqlite:///tmp/db.sqlite3", "DATABASE_URL"),
+            ("DATABASE_URL", "postgresql://[invalid/db", "DATABASE_URL"),
+            ("ALLOWED_HOSTS", "", "ALLOWED_HOSTS"),
+            ("ALLOWED_HOSTS", "*", "ALLOWED_HOSTS"),
+            ("EMAIL_BACKEND", "", "EMAIL_BACKEND"),
+            ("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend", "EMAIL_BACKEND"),
+            ("SECURE_HSTS_SECONDS", "-1", "SECURE_HSTS_SECONDS"),
+        )
+        path = str(Path(settings.BASE_DIR) / "reconnect/settings.py")
+        for name, value, message in cases:
+            with self.subTest(name=name, value=value), patch.dict(os.environ, {**base, name: value}):
+                with self.assertRaisesMessage(ImproperlyConfigured, message):
+                    runpy.run_path(path)
+
 
 class ConfigurableContentTests(TestCase):
     @classmethod

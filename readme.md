@@ -8,7 +8,7 @@ Reconnect is a Django website that aggregates writing about video games, TTRPGs,
 - Django REST Framework and django-filter
 - django-unfold (admin theme)
 - Bulma (vendored in `static/css/`) with a small `custom.css`
-- SQLite for development, PostgreSQL planned for production (Railway)
+- SQLite for local development; PostgreSQL configured by `DATABASE_URL` for production
 
 ## Local setup
 
@@ -17,7 +17,8 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Optional: create a .env file next to manage.py containing
+# Create an ignored .env file next to manage.py containing
+# DEBUG=True
 # SECRET_KEY=your-secret-key
 
 python manage.py migrate
@@ -28,6 +29,9 @@ python manage.py runserver
 
 - Site: http://127.0.0.1:8000/
 - Admin: http://127.0.0.1:8000/backdoor/
+- `SECRET_KEY` must be non-empty. Keep the same local key to preserve encrypted
+  Bluesky sessions. With `DEBUG=True` and no `DATABASE_URL`, Django uses the
+  existing `db.sqlite3`. No database is migrated or copied automatically.
 
 ## Tests
 
@@ -707,10 +711,17 @@ scheduled posts.
 
 ## Deploying
 
-1. Commit all migrations in `website/migrations/`.
-2. Set `SECRET_KEY` and the other environment variables on the host.
-3. Run `python manage.py migrate --noinput`.
-4. Run `python manage.py seed_db`, then the import scripts.
+Follow `deployment_guide.md`; production packaging, readiness checks, email
+delivery, Railway services and import rehearsals remain to be implemented or
+verified. Do not deploy just by setting the variables.
+
+Production defaults to `DEBUG=False` and requires a non-empty `SECRET_KEY`, a
+PostgreSQL `DATABASE_URL`, specific `ALLOWED_HOSTS` and a delivery
+`EMAIL_BACKEND`. Set `CSRF_TRUSTED_ORIGINS` to the actual HTTPS origins.
+The settings enable secure cookies and HTTPS redirects by default in production;
+the forwarded-protocol header is safe only after verifying the Railway-to-app
+proxy chain. HSTS defaults to zero until HTTPS is verified. The health-check
+redirect exemption is reserved for `/healthz/`; the endpoint is not yet implemented.
 
 ### Uploaded images (advert images)
 
@@ -718,8 +729,9 @@ Railway wipes the container's disk on every deploy, so uploads must live on a Vo
 
 1. In Railway, add a Volume to the service and mount it at `/data`.
 2. Set the environment variable `MEDIA_ROOT=/data/media`.
-3. Upload advert images in the admin as normal. They are saved to the volume and served from `/media/`.
+3. Configure and verify the production web server to serve `/media/` from that
+   volume. Django serves uploaded images directly only with `DEBUG=True`.
 
 Locally, with no `MEDIA_ROOT` set, uploads go to the `media/` folder next to `manage.py`. Back up the volume as well as the database.
 
-`reconnect/settings.py` is still a development configuration (`DEBUG`, `ALLOWED_HOSTS`, SQLite). Harden it before going live.
+The database, static and media files need separate backups and restoration checks.

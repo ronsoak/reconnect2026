@@ -27,7 +27,7 @@ def png_file(name="ad.png"):
     return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
 
 
-@override_settings(MEDIA_ROOT=MEDIA)
+@override_settings(MEDIA_ROOT=MEDIA, DEBUG=True)
 class AdvertImageTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -55,6 +55,11 @@ class AdvertImageTests(TestCase):
         response = self.client.get("/newest/")
         self.assertContains(response, advert.image.url)
         self.assertEqual(self.client.get(advert.image.url).status_code, 200)
+
+    @override_settings(DEBUG=False)
+    def test_uploaded_image_is_not_served_by_django_in_production(self):
+        advert = self.make(image=png_file())
+        self.assertEqual(self.client.get(advert.image.url).status_code, 404)
 
     def test_api_gives_the_image_address_or_blank(self):
         advert = self.make(image=png_file())

@@ -17,10 +17,13 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
+from django.http import Http404
 from django.views.static import serve
 from website.admin_views import analytics_report, newsletter_export
 
 def serve_media(request, path):
+    if not settings.DEBUG:
+        raise Http404
     return serve(request, path, document_root=settings.MEDIA_ROOT)
 
 
@@ -30,6 +33,5 @@ urlpatterns = [
     path('backdoor/analytics-reports/', admin.site.admin_view(analytics_report), name='analytics_report'),
     path('backdoor/', admin.site.urls),
     path('', include('website.urls')),
-    # Serves uploads (advert images) in production too, as the volume is read by Django itself
     re_path(r'^media/(?P<path>.*)$', serve_media),
 ]

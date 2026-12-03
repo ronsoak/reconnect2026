@@ -10,10 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
-from pathlib import Path
-from decouple import config
-import os
 import re
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import dj_database_url
+from decouple import config
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -21,19 +23,37 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = config('SECRET_KEY', default='fallback-secret-key')
+SECRET_KEY = config("SECRET_KEY", default="")
+if not SECRET_KEY.strip():
+    raise ImproperlyConfigured("SECRET_KEY must be configured and non-empty.")
 
 BLUESKY_IDENTIFIER = config('BLUESKY_IDENTIFIER', default='')
 BLUESKY_APP_PASSWORD = config('BLUESKY_APP_PASSWORD', default='')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config("DEBUG", default=False, cast=bool)
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+ALLOWED_HOSTS = [
+    host.strip() for host in config(
+        "ALLOWED_HOSTS", default="127.0.0.1,localhost" if DEBUG else ""
+    ).split(",") if host.strip()
+]
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip() for origin in config("CSRF_TRUSTED_ORIGINS", default="").split(",")
+    if origin.strip()
+]
+if not DEBUG and (not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS):
+    raise ImproperlyConfigured("Production ALLOWED_HOSTS must list specific hostnames.")
+
+SESSION_COOKIE_SECURE = config("SESSION_COOKIE_SECURE", default=not DEBUG, cast=bool)
+CSRF_COOKIE_SECURE = config("CSRF_COOKIE_SECURE", default=not DEBUG, cast=bool)
+SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=not DEBUG, cast=bool)
+SECURE_SSL_REDIRECT_EXEMPT = [r"^healthz/$"]
+SECURE_PROXY_SSL_HEADER = None if DEBUG else ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=0, cast=int)
+if SECURE_HSTS_SECONDS < 0:
+    raise ImproperlyConfigured("SECURE_HSTS_SECONDS must not be negative.")
+SECURE_HSTS_INCLUDE_SUBDOMAINS = config("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False, cast=bool)
+SECURE_HSTS_PRELOAD = config("SECURE_HSTS_PRELOAD", default=False, cast=bool)
 
 
 # Application definition
@@ -85,12 +105,28 @@ WSGI_APPLICATION = 'reconnect.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
+_database_url = config("DATABASE_URL", default="").strip()
+if _database_url:
+    try:
+        _parsed_database_url = urlsplit(_database_url)
+        _database_host = _parsed_database_url.hostname
+        _ = _parsed_database_url.port
+    except ValueError:
+        raise ImproperlyConfigured("DATABASE_URL is not a valid PostgreSQL URL.") from None
+    if (
+        _parsed_database_url.scheme not in {"postgres", "postgresql"}
+        or not _database_host
+        or not _parsed_database_url.path.strip("/")
+    ):
+        raise ImproperlyConfigured("DATABASE_URL must be a PostgreSQL URL with a host and database name.")
+    DATABASES = {"default": dj_database_url.parse(_database_url)}
+elif DEBUG:
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
+    }}
+else:
+    raise ImproperlyConfigured("DATABASE_URL is required when DEBUG is False.")
 
 
 # Password validation
@@ -129,7 +165,7 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = config("STATIC_ROOT", default=str(BASE_DIR / "staticfiles"))
 
 MEDIA_URL = '/media/'
 # Uploaded files. On Railway attach a Volume and set MEDIA_ROOT to its mount path
@@ -148,9 +184,17 @@ CONTACT_RATE_LIMIT = config("CONTACT_RATE_LIMIT", default=3, cast=int)
 # Header holding the visitor's real IP behind a proxy, e.g. HTTP_X_REAL_IP on Railway.
 CLIENT_IP_HEADER = config("CLIENT_IP_HEADER", default="")
 
-# Outgoing email. The console backend prints emails to the terminal locally;
-# set EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend in production.
-EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+# Outgoing email. Local development defaults to the console backend.
+EMAIL_BACKEND = config(
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.console.EmailBackend" if DEBUG else "",
+).strip()
+if not DEBUG and EMAIL_BACKEND in {
+    "", "django.core.mail.backends.console.EmailBackend",
+    "django.core.mail.backends.dummy.EmailBackend",
+    "django.core.mail.backends.locmem.EmailBackend",
+}:
+    raise ImproperlyConfigured("Configure a delivery EMAIL_BACKEND for production.")
 EMAIL_HOST = config("EMAIL_HOST", default="localhost")
 EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
 EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")

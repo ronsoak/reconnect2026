@@ -78,7 +78,8 @@ Do not replace unrelated application settings or rebuild delivered features.
 
 ### 2.1 Make Django settings production-aware
 
-Update [reconnect/settings.py](reconnect/settings.py) to:
+[reconnect/settings.py](reconnect/settings.py) now implements the following
+configuration; production proxy behaviour still needs verification:
 
 - Read `DEBUG` as a boolean, defaulting to `False`. Set `DEBUG=True` explicitly
   in your ignored local `.env` for ordinary local development.
@@ -100,11 +101,11 @@ Update [reconnect/settings.py](reconnect/settings.py) to:
   `MEDIA_ROOT=/data/media`.
 - Retain `TIME_ZONE="Australia/Melbourne"`.
 
-Add `gunicorn`, `dj-database-url`, `psycopg[binary]` and `django-anymail` to
-[requirements.txt](requirements.txt), plus the process manager chosen below.
-Install from the updated manifest, resolve compatible versions, then pin the
-tested versions in the repository's existing style. Do not replace the whole
-manifest with an unrelated global `pip freeze`.
+`dj-database-url` and `psycopg[binary]` are pinned in
+[requirements.txt](requirements.txt). Gunicorn, django-anymail and the chosen
+process manager still need to be added and tested as part of Steps 2.2–2.3.
+Production also requires an explicit delivery `EMAIL_BACKEND`; the local
+console, dummy and in-memory backends are rejected when `DEBUG=False`.
 
 ### 2.2 Add the Hobby-compatible email backend
 
@@ -161,9 +162,9 @@ Caddy must:
 - Run the application with appropriate filesystem permissions. Test write access
   on a fresh Railway volume; do not solve this with world-writable permissions.
 
-Remove or restrict the unconditional development media-serving route in
-[reconnect/urls.py](reconnect/urls.py). Production `/media/` requests must be
-handled by Caddy, not `django.views.static.serve`.
+The development media-serving route in [reconnect/urls.py](reconnect/urls.py)
+returns 404 when `DEBUG=False`. Production `/media/` requests must be handled
+by Caddy, not `django.views.static.serve`.
 
 WhiteNoise is not required in this chosen arrangement: Caddy handles static
 files as well as media. Do not add a second static-serving layer without a reason.
