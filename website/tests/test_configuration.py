@@ -8,6 +8,7 @@ from unittest.mock import patch
 from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
+from django.db import OperationalError
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
@@ -17,6 +18,29 @@ from website.models import Adverts, Articles, Clicks, Logic, Sites
 from website.newsletter import build_newsletter, period_range, render_markdown
 from website.rss import ArticlesFeed
 from website.widgets import dynamic_widgets, highlight_pool
+
+
+@override_settings(
+    SECURE_SSL_REDIRECT=True,
+    ALLOWED_HOSTS=["healthcheck.railway.app"],
+)
+class HealthCheckTests(TestCase):
+    def test_health_checks_database_without_https_redirect(self):
+        response = self.client.get("/healthz/", HTTP_HOST="healthcheck.railway.app")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"OK")
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(
+            self.client.get("/", HTTP_HOST="healthcheck.railway.app").status_code, 301
+        )
+
+    def test_database_failure_returns_503_without_diagnostics(self):
+        with patch("reconnect.health.connection.cursor", side_effect=OperationalError("private detail")):
+            with self.assertLogs("reconnect.health", level="ERROR"):
+                response = self.client.get("/healthz/", HTTP_HOST="healthcheck.railway.app")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.content, b"Unavailable")
+        self.assertIn("no-store", response["Cache-Control"])
 
 
 class EnvironmentValidationTests(SimpleTestCase):
@@ -122,7 +146,7 @@ class EnvironmentValidationTests(SimpleTestCase):
         self.assertTrue(loaded["SECURE_SSL_REDIRECT"])
         self.assertEqual(loaded["SECURE_PROXY_SSL_HEADER"], ("HTTP_X_FORWARDED_PROTO", "https"))
         self.assertEqual(loaded["SECURE_HSTS_SECONDS"], 300)
-        self.assertEqual(loaded["SECURE_SSL_REDIRECT_EXEMPT"], [r"^healthz/$"])
+        self.assertEqual(loaded["SECURE_REDIRECT_EXEMPT"], [r"^healthz/$"])
 
     def test_production_rejects_missing_or_unsafe_configuration(self):
         base = {

@@ -711,17 +711,18 @@ scheduled posts.
 
 ## Deploying
 
-Follow `deployment_guide.md`; production packaging, readiness checks, email
-delivery, Railway services and import rehearsals remain to be implemented or
-verified. Do not deploy just by setting the variables.
+Follow `deployment_guide.md`. Container packaging and a database-aware readiness
+endpoint exist, but the image, PostgreSQL, storage and Railway proxy chain still
+need production-mode verification. Email delivery integration remains to be
+implemented separately. Do not deploy just by setting the variables.
 
 Production defaults to `DEBUG=False` and requires a non-empty `SECRET_KEY`, a
 PostgreSQL `DATABASE_URL`, specific `ALLOWED_HOSTS` and a delivery
 `EMAIL_BACKEND`. Set `CSRF_TRUSTED_ORIGINS` to the actual HTTPS origins.
 The settings enable secure cookies and HTTPS redirects by default in production;
 the forwarded-protocol header is safe only after verifying the Railway-to-app
-proxy chain. HSTS defaults to zero until HTTPS is verified. The health-check
-redirect exemption is reserved for `/healthz/`; the endpoint is not yet implemented.
+proxy chain. HSTS defaults to zero until HTTPS is verified. `/healthz/` performs
+a database query and is exempt from the HTTPS redirect for Railway's probe.
 
 ### Uploaded images (advert images)
 
@@ -729,8 +730,8 @@ Railway wipes the container's disk on every deploy, so uploads must live on a Vo
 
 1. In Railway, add a Volume to the service and mount it at `/data`.
 2. Set the environment variable `MEDIA_ROOT=/data/media`.
-3. Configure and verify the production web server to serve `/media/` from that
-   volume. Django serves uploaded images directly only with `DEBUG=True`.
+3. Verify that Caddy serves `/media/` from that volume in the production image.
+   Django serves uploaded images directly only with `DEBUG=True`.
 
 Locally, with no `MEDIA_ROOT` set, uploads go to the `media/` folder next to `manage.py`. Back up the volume as well as the database.
 

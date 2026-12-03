@@ -20,6 +20,7 @@ from django.conf import settings
 from django.http import Http404
 from django.views.static import serve
 from website.admin_views import analytics_report, newsletter_export
+from .health import health
 
 def serve_media(request, path):
     if not settings.DEBUG:
@@ -28,6 +29,7 @@ def serve_media(request, path):
 
 
 urlpatterns = [
+    path('healthz/', health, name='health'),
     # Must come before the admin urls so it is not swallowed by the admin catch-all
     path('backdoor/newsletter/', admin.site.admin_view(newsletter_export), name='newsletter_export'),
     path('backdoor/analytics-reports/', admin.site.admin_view(analytics_report), name='analytics_report'),

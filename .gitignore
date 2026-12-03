@@ -16,7 +16,14 @@ media/
 
 # Environment variables
 .env
+.env.*
+.envrc
 
+# Backups
+*.bak
+*.backup
+*.dump
+backups/
 
 # VS Code
 .vscode/

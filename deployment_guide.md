@@ -18,11 +18,11 @@ that it has already been done. Stop at a failed check.
 - **Initial capacity:** one web replica and one Gunicorn worker. The existing
   in-process rate limits are not shared across workers and reset on restarts.
 
-**Important: the repository is not production-ready yet.** Step 2 lists required
-development work. The Docker packaging, production settings, health endpoint and
-HTTPS email integration described below are requirements to implement, not files
-or features this documentation rewrite has added. Do not skip that step and try
-to enable them just by setting Railway variables.
+**Important: the repository is not production-ready yet.** Production settings,
+container configuration and the health endpoint exist, but the container and
+Railway proxy chain still need production-mode verification. The HTTPS email
+integration in Step 2.2 remains to be implemented. Do not deploy just by setting
+Railway variables.
 
 Railway's current rules affect this plan:
 
@@ -101,9 +101,9 @@ configuration; production proxy behaviour still needs verification:
   `MEDIA_ROOT=/data/media`.
 - Retain `TIME_ZONE="Australia/Melbourne"`.
 
-`dj-database-url` and `psycopg[binary]` are pinned in
-[requirements.txt](requirements.txt). Gunicorn, django-anymail and the chosen
-process manager still need to be added and tested as part of Steps 2.2–2.3.
+`dj-database-url`, `psycopg[binary]`, Gunicorn and Supervisor are pinned in
+[requirements.txt](requirements.txt). Django Anymail still needs to be added
+and tested as part of Step 2.2.
 Production also requires an explicit delivery `EMAIL_BACKEND`; the local
 console, dummy and in-memory backends are rejected when `DEBUG=False`.
 
@@ -128,20 +128,25 @@ routes or webhook dependencies just to send contact notifications.
 
 ### 2.3 Package the volume-backed production web service
 
-Add and test a root `Dockerfile` and supporting files under `deploy/`.
-Use Caddy plus Gunicorn, managed by Supervisor, in **one container**:
+The root [Dockerfile](Dockerfile) and files under [deploy/](deploy/) implement
+Caddy plus Gunicorn, managed by Supervisor, in **one container**. They still
+require the Docker, PostgreSQL and volume tests in Step 3 and the Railway staging
+checks in Step 11:
 
-| Required item | Behaviour to implement |
+| Item | Behaviour |
 |---|---|
-| `Dockerfile` | Installs the pinned Python dependencies, Caddy and Supervisor; copies the app into `/app`; uses the tested Python release |
+| `Dockerfile` | Installs the pinned Python dependencies, Caddy and Supervisor; copies the app into `/app`; uses Python 3.14.5 |
 | `.dockerignore` | Excludes `.env` and private env variants, `.git`, `.venv`, SQLite databases, `media/`, backups, logs and generated `staticfiles/`; retains source `static/`, templates and Django migrations |
-| `deploy/start-web.sh` | Creates/checks writable media directories after the volume is mounted, runs `python manage.py collectstatic --noinput`, then starts Supervisor in the foreground |
+| `deploy/start-web.sh` | Creates the media directory after the volume is mounted, sets its owner, checks write access, runs `python manage.py collectstatic --noinput`, then starts Supervisor in the foreground |
 | `deploy/supervisord.conf` | Starts Caddy and Gunicorn, forwards logs to stdout/stderr and handles child restarts and container shutdown |
 | `deploy/Caddyfile` | Listens on `0.0.0.0:$PORT`; serves `/static/` from `/app/staticfiles` and `/media/` from `/data/media`; proxies other routes to Gunicorn on loopback |
 
-Use `/bin/sh /app/deploy/start-web.sh` as the web start command.
-Keep the Docker default command overridable: a cron service must be able to run
-a management command **without** starting Caddy or Supervisor.
+The image defaults to `/bin/sh /app/deploy/start-web.sh`. Set `STATIC_ROOT` to
+`/app/staticfiles` and `MEDIA_ROOT` to `/data/media`: startup rejects other
+values because the Caddy paths are fixed. The default command is overridable so
+a cron service can run a management command **without** starting the web stack;
+verify this in Step 3. Startup sets the owners of `/data` and `/data/media`,
+not recursively on pre-existing files; check restored files' permissions separately.
 
 For Gunicorn, use this application and initially one synchronous worker:
 
@@ -149,16 +154,18 @@ For Gunicorn, use this application and initially one synchronous worker:
 gunicorn reconnect.wsgi:application --bind 127.0.0.1:8001 --workers 1 --access-logfile - --error-logfile -
 ```
 
-Caddy must:
+Caddy is configured to:
 
 - Leave TLS termination to Railway; do not request its own public certificates.
 - Remove the `/static/` or `/media/` prefix before looking up the corresponding
   file under its root. Do not accidentally look for `/data/media/media/...`.
 - Serve uploaded files as files, not executable scripts; disable directory
   browsing and include `X-Content-Type-Options: nosniff`.
-- Preserve Railway's `X-Forwarded-Proto` and `X-Real-IP` when proxying to Django.
-  Caddy's default proxy handling must not turn external HTTPS into an upstream
-  `http` scheme and cause a redirect loop.
+- Trust forwarded headers from private proxy addresses and pass Railway's
+  `X-Forwarded-Proto` and `X-Real-IP` to Django. Verify the actual Railway proxy
+  source and that Railway overwrites client-supplied headers before exposing the
+  site or configuring `CLIENT_IP_HEADER`; private-network clients must not be
+  able to bypass the trusted edge.
 - Run the application with appropriate filesystem permissions. Test write access
   on a fresh Railway volume; do not solve this with world-writable permissions.
 
@@ -171,25 +178,25 @@ files as well as media. Do not add a second static-serving layer without a reaso
 
 ### 2.4 Add a real readiness endpoint
 
-Add `/healthz/`, returning HTTP 200 only when Django can respond and perform a
-small database query. Return no credentials, configuration or diagnostic data.
-Database unavailability must produce a failing response, not a success fallback.
+`/healthz/` returns HTTP 200 only when Django can respond and perform a small
+database query. A database error returns 503 without exposing diagnostic data.
+The endpoint is exempt from Django's HTTPS redirect for Railway's internal probe.
 
 Include `healthcheck.railway.app` in the production allowed-host list.
 Do not implement readiness as a constant Caddy response that succeeds while
 Gunicorn or PostgreSQL is down.
 
-Add focused regressions for production configuration, the readiness endpoint and
-the email backend's successful/failed delivery paths.
+Configuration and readiness regressions exist. Add email backend success and
+failure tests when implementing Step 2.2.
 
 ### 2.5 Review files going to GitHub
 
-The current [ignore file](.gitignore) already ignores `.env`, `db.sqlite3` and
-`media/`. Extend it for private environment variants and backups as needed.
+The [ignore file](.gitignore) ignores `.env` variants, `db.sqlite3`, `media/`
+and common backup files. Review any other private files before committing.
 Never ignore Django's migration history.
 
-Generated `staticfiles/` files are currently tracked. The new image must rebuild
-them from [static/](static/) rather than depend on that tracked output.
+Generated `staticfiles/` files are currently tracked. The new image is configured
+to rebuild them from [static/](static/) rather than depend on that tracked output.
 Adding an ignore rule does not untrack existing files. Untracking generated
 files can be a separate reviewed cleanup after the rebuild is proven; do not
 delete source assets as part of deployment.
