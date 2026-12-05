@@ -63,8 +63,8 @@ function verify(grid, columns) {
     if (kind) {
       if (!last) assert.ok(count >= 10, "ten ordinary cards precede the first widget");
       if (last) {
-        assert.ok(["ticker", "newest", "highlight"].indexOf(kind) >
-          ["ticker", "newest", "highlight"].indexOf(last.kind), "widget order stays locked");
+        assert.ok(["ticker", "site-of-week", "newest", "highlight"].indexOf(kind) >
+          ["ticker", "site-of-week", "newest", "highlight"].indexOf(last.kind), "widget order stays locked");
         assert.ok(count - last.count >= 10);
         let complete = 0;
         for (let r = last.end; r < row - 1; r++) {
@@ -114,14 +114,31 @@ test("selective resizing closes a break while adverts and first card keep their 
 });
 
 test("Newest Sites spans the full row, one row tall, on the two-column grid", () => {
-  for (const columns of [2, 3, 4]) {
-    const { grid } = render(columns, Array(40).fill("small"), { 12: "newest" });
+  for (const kind of ["newest", "site-of-week"]) for (const columns of [2, 3, 4]) {
+    const { grid } = render(columns, Array(40).fill("small"), { 12: kind });
     verify(grid, columns);
-    const widget = grid.children.find(n => n.dataset.feedWidget === "newest");
+    const widget = grid.children.find(n => n.dataset.feedWidget === kind);
     const expected = columns === 2 ? "/ span 2" : "/ span 1";
     assert.ok(widget.style.gridColumn.endsWith(expected), `${columns} columns: ${widget.style.gridColumn}`);
     assert.ok(widget.style.gridRow.endsWith(columns === 2 ? "/ span 1" : "/ span 2"));
   }
+});
+
+test("all four widgets keep their order and spacing through viewport changes", () => {
+  const fixture = render(4, Array.from({ length: 100 }, (_, i) =>
+    i % 7 === 0 ? "large" : i % 3 === 0 ? "medium" : "small"),
+  { 10: "ticker", 20: "site-of-week", 30: "newest", 40: "highlight" });
+  for (const columns of [4, 3, 2, 4]) {
+    fixture.resize(columns);
+    verify(fixture.grid, columns);
+    assert.deepEqual(fixture.grid.children.filter(n => n.dataset.feedWidget && !n.hidden)
+      .map(n => n.dataset.feedWidget), ["ticker", "site-of-week", "newest", "highlight"]);
+  }
+});
+
+test("later widgets cannot overtake an omitted earlier widget", () => {
+  const { grid } = render(4, Array(11).fill("small"), { 10: "ticker", 11: "site-of-week" });
+  assert.ok(grid.children.filter(n => n.dataset.feedWidget).every(n => n.hidden));
 });
 
 test("resize and image-failure size changes recalculate from original cards", () => {

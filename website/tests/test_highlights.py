@@ -27,6 +27,14 @@ class WidgetSlotTests(SimpleTestCase):
             {"kind": "highlight", "after": 20},
         ])
 
+    def test_featured_site_is_second_and_moves_later_widgets_back(self):
+        self.assertEqual(widget_slots(40, ["highlight", "newest", "site-of-week", "ticker"]), [
+            {"kind": "ticker", "after": 10},
+            {"kind": "site-of-week", "after": 20},
+            {"kind": "newest", "after": 30},
+            {"kind": "highlight", "after": 40},
+        ])
+
 
 class HighlightTests(TestCase):
     @classmethod

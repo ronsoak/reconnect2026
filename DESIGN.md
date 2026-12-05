@@ -259,6 +259,9 @@ the card, with white text over a dark bottom scrim.
   each name, with quiet divider lines between entries. Missing metadata is omitted;
   long entries scroll within the existing responsive card footprint, with a bottom
   shadow indicating more content until the end of the list.
+- **Site of the Week:** Match the Newest Sites footprint, green masthead,
+  theme-aware scrolling list and responsive layout. Show the publication name
+  followed by its linked article titles, separated with quiet rules.
 - **Highlight Reel:** Use a full-width brand-green masthead above a white
   surface of cover-led cards. Keep this widget light in both themes and preserve
   the swipeable card row on narrow screens.

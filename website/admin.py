@@ -48,8 +48,9 @@ class SitesAdmin(ModelAdmin):
 @admin.register(Sites)
 class SiteAdmin(ModelAdmin):
     form = SitesAdminForm  # Use the custom form
-    list_display = ('name', 'hidden', 'dormant','article_count','last_article', 'site_type', 'categories_display')
-    list_filter = ['modifier', 'hidden', 'dormant','article_count','last_article', 'categories', 'load_error', 'recap', 'auto_post']
+    list_display = ('name', 'hidden', 'dormant', 'site_of_week', 'previously_nominated', 'article_count','last_article', 'site_type', 'categories_display')
+    list_filter = ['modifier', 'hidden', 'dormant', 'site_of_week', 'previously_nominated', 'article_count','last_article', 'categories', 'load_error', 'recap', 'auto_post']
+    readonly_fields = ('site_of_week', 'previously_nominated')
     list_per_page = 500
     actions = ['hide_site']
     show_facets = admin.ShowFacets.ALWAYS

@@ -11,6 +11,8 @@
         {% if forloop.parentloop.counter == widget.after %}
           {% if widget.kind == "newest" %}
             {% include "components/newest_additions.html" %}
+          {% elif widget.kind == "site-of-week" %}
+            {% include "components/site_of_week.html" %}
           {% elif widget.kind == "ticker" %}
             {% include "components/article_ticker.html" %}
           {% elif widget.kind == "highlight" %}

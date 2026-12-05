@@ -382,13 +382,31 @@ Long names wrap rather than being truncated. The list scrolls within the existin
 card footprint when the five entries need more room, including on phones.
 A subtle bottom shadow signals more sites below and disappears at the end.
 
-The widget is additional to the article/advert quota. It follows the ticker,
-with at least ten ordinary cards and two complete rows between them.
-If there is no ticker content, Newest Sites is the first widget, after at least
-ten cards. Short feeds omit widgets that cannot meet the spacing rules.
+The widget is additional to the article/advert quota. It follows the ticker and
+Site of the Week when available, with at least ten ordinary cards and two complete
+rows between widgets. Short feeds omit widgets that cannot meet the spacing rules.
 Search and publication-specific feeds do not include it.
 Placement refers to source/card order; the dense responsive grid may fill gaps
 with later cards.
+
+## Site of the Week
+
+Run `python manage.py nominate_site_of_week --dry-run` to preview a random
+nomination, then `python manage.py nominate_site_of_week` to select one.
+Run it manually each week; previews and selections may choose different sites.
+An eligible site is not hidden, has more than five public articles, and has a
+public article dated from 30 days ago through today. Sites never nominated are
+preferred; once none are eligible, eligible sites may be selected again. If
+none qualify, the command fails without changing the current selection. The
+current and previously nominated flags are visible, but read-only, in admin.
+
+On Dynamic, Newest and Popular, the widget shows the featured site and up to
+five public articles. If at least five have lifetime clicks, it shows the five
+with most clicks; otherwise it shows the five most recently published. Lifetime
+article totals include website and RSS click-throughs. Links use the normal
+article click tracker. The widget ignores Category and Focus filters, but is hidden
+if its site is hidden or has no public articles. It shares Newest Sites' size,
+green masthead, scrolling and responsive behavior.
 
 ## Article ticker
 
@@ -440,9 +458,9 @@ Missing/broken images retain the existing local fallback and text-card behavior.
 Widgets are additional to the ordinary card quota. Their source positions are
 planned independently on every page, including later pagination pages on Newest
 and Popular, without changing the ordinary articles' ordering or pagination.
-The order is fixed: **Ticker, Newest Sites, Highlight Reel**, omitting widgets
-without matching content. Source targets are after 10, 20 and 30 ordinary cards
-when all three are available. There must be at least **10 ordinary
+The order is fixed: **Ticker, Site of the Week, Newest Sites, Highlight Reel**,
+omitting widgets without content. Source targets are after 10, 20, 30 and 40
+ordinary cards when all four are available. There must be at least **10 ordinary
 article/advert cards and two fully occupied grid rows between visible widgets**.
 The shared layout recalculates on resize and ordinary card image failures,
 reserving clean full-width rows for the ticker and reel. Targets move later as
@@ -451,12 +469,13 @@ rather than allowing them to overtake. If no natural
 boundary exists, the planner tries the fewest size reductions among up to eight
 nearby medium/large article cards. The first card and adverts are never resized.
 Ordinary card order, counts and pagination are preserved; nothing is duplicated
-or pulled forward. Small cards can fill beside Newest Sites on tablet and desktop.
+or pulled forward. Small cards can fill beside Site of the Week and Newest Sites
+on tablet and desktop.
 Responsive recalculation starts from the original sizes, so temporary reductions
 do not persist when the new layout no longer needs them.
 
 Short feeds retain available widgets in the same fixed priority order: ticker,
-Newest Sites, then Highlight Reel. Fewer than ten ordinary cards
+Site of the Week, Newest Sites, then Highlight Reel. Fewer than ten ordinary cards
 omits all widgets. The browser omits later widgets if their targets cannot meet
 the complete-row spacing rule or a gap-free boundary at that viewport. With JavaScript disabled,
 source-order card spacing remains, but exact filled-row spacing is not measured.
@@ -481,6 +500,7 @@ Each script has its own usage examples at the top of its file. Add `--dry-run` w
 | `last_article` | Updates the days since each site's last article |
 | `hide_sites` | Hides sites with no recent articles and marks them dormant |
 | `check_dormant_sites` | Checks hidden dormant sites for newer RSS entries and reactivates them |
+| `nominate_site_of_week` | Selects a featured site for the weekly widget; use `--dry-run` to preview |
 | `post_bluesky` | Posts one due scheduled post, otherwise one eligible article, to Bluesky; `--dry-run`, `--only scheduled\|articles` |
 | `hide_articles` | Hides or unhides articles to match their site's setting |
 | `filter_articles` | Hides articles that match keywords in the Logic model |

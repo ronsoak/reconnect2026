@@ -65,6 +65,8 @@ class Sites(models.Model):
     batch_num       = models.IntegerField(default=0, help_text="Ingest Batch Number", verbose_name="Batch Number")
     hidden          = models.BooleanField(default=False, help_text="Is this site hidden?", verbose_name="Site Hidden")
     dormant         = models.BooleanField(default=False, help_text="Hidden for inactivity and eligible for automatic recovery. Clear this to keep a site hidden permanently.", verbose_name="Dormant")
+    site_of_week    = models.BooleanField(default=False, help_text="Currently selected by the weekly nomination command.", verbose_name="Site of the Week")
+    previously_nominated = models.BooleanField(default=False, help_text="Selected as Site of the Week at least once.", verbose_name="Previously nominated")
     auto_post       = models.BooleanField(default=True, help_text="Can this site's articles be automatically posted to social media?", verbose_name="Auto Post")
     load_error      = models.BooleanField(default=False, help_text="Has this site had a load error?", verbose_name="Load Error")
     recap           = models.BooleanField(default=True, help_text="Include this site's articles in the weekly newsletter recap?", verbose_name="Include in Recap")
@@ -75,7 +77,10 @@ class Sites(models.Model):
         ordering = ['name']
         verbose_name = "Sites"
         verbose_name_plural = "Sites"
-        constraints = [models.UniqueConstraint(fields=["url"], name='unique_site_url')]
+        constraints = [
+            models.UniqueConstraint(fields=["url"], name='unique_site_url'),
+            models.UniqueConstraint(fields=["site_of_week"], condition=Q(site_of_week=True), name="single_site_of_week"),
+        ]
         indexes = [
             models.Index(fields=['name']),        # For searching or ordering by name
             # Visible sites and the ingest batch lookup

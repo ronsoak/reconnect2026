@@ -1,0 +1,13 @@
+<aside class="feed-card feed-card--medium newest-additions" aria-labelledby="site-of-week-title" data-feed-widget="site-of-week">
+  <h2 class="newest-additions__title" id="site-of-week-title">Site of the Week</h2>
+  <div class="newest-additions__list">
+    <div class="newest-additions__site">
+      <h3 class="newest-additions__name"><a href="{% url 'site_articles' featured_site.pk %}">{{ featured_site.name }}</a></h3>
+    </div>
+    <ul class="site-of-week__articles">
+      {% for article in featured_articles %}
+        <li class="newest-additions__site"><a href="{% url 'go_article' article.pk %}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</aside>

@@ -11,9 +11,14 @@
     var shrunk = new Set();
     var omitted = new Set();
     var previous = null;
+    var blocked = false;
 
     // Trial layouts contain no DOM writes. Prefer a later natural boundary over resizing.
     nodes.filter(function (node) { return node.dataset.feedWidget; }).forEach(function (widget) {
+      if (blocked) {
+        omitted.add(widget);
+        return;
+      }
       var start = nodes.slice(0, nodes.indexOf(widget)).filter(function (node) {
         return !node.dataset.feedWidget;
       }).length;
@@ -21,9 +26,10 @@
       var limit = sequence.length;
       if (start > limit) {
         omitted.add(widget);
+        blocked = true;
         return;
       }
-      var fullWidth = widget.dataset.feedWidget !== "newest";
+      var fullWidth = widget.dataset.feedWidget === "ticker" || widget.dataset.feedWidget === "highlight";
       var chosen = -1;
       for (var index = start; index <= limit; index++) {
         var prefix = sequence.slice(0, index);
@@ -62,6 +68,7 @@
       }
       if (chosen < 0) {
         omitted.add(widget);
+        blocked = true;
       } else {
         sequence.splice(chosen, 0, widget);
         previous = widget;
@@ -130,7 +137,7 @@
       var kind = node.dataset.feedWidget;
       var fullWidth = kind === "ticker" || kind === "highlight";
       // On the two-column phone grid Newest Sites spans the row, one row tall.
-      var wideNewest = kind === "newest" && columns <= 2;
+      var wideNewest = (kind === "newest" || kind === "site-of-week") && columns <= 2;
       var width = fullWidth || wideNewest ? columns :
         !small.has(node) && node.classList.contains("feed-card--large") ? 2 : 1;
       var height = !fullWidth && !wideNewest && !small.has(node) && (node.classList.contains("feed-card--large") ||

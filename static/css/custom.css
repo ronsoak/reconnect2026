@@ -944,6 +944,21 @@ input:focus-visible {
   border-top: 1px solid var(--newest-line);
 }
 
+.site-of-week__articles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-of-week__articles .newest-additions__site {
+  border-top: 1px solid var(--newest-line);
+  overflow-wrap: anywhere;
+}
+
+.site-of-week__articles a {
+  color: var(--newest-ink);
+}
+
 .newest-additions__name {
   margin: 0 0 0.25rem;
   font: 700 1.15rem/1.25 "Manrope", sans-serif;
