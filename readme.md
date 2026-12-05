@@ -304,7 +304,8 @@ that posts to `/about/contact/`. Visitors give a name, email, a reason (Advertis
 Suggest a site or Other) and a message. Each message is saved as a
 `ContactMessage` (admin: **Contact messages**, with a **Handled** tick box) and
 emailed to `CONTACT_EMAIL`, with the visitor as the Reply-To. A failed email never
-loses the message; the admin shows **Email sent** for each one.
+loses the message; the admin shows **Email sent** for each one. The tick indicates
+that sending returned without an error, not that the email reached the inbox.
 
 Spam protection lives in `website/contact.py`:
 
@@ -713,8 +714,8 @@ scheduled posts.
 
 Follow `deployment_guide.md`. Container packaging and a database-aware readiness
 endpoint exist, but the image, PostgreSQL, storage and Railway proxy chain still
-need production-mode verification. Email delivery integration remains to be
-implemented separately. Do not deploy just by setting the variables.
+need production-mode verification. The existing SMTP backend also needs a live
+iCloud Mail delivery test on Railway Pro. Do not deploy just by setting variables.
 
 Production defaults to `DEBUG=False` and requires a non-empty `SECRET_KEY`, a
 PostgreSQL `DATABASE_URL`, specific `ALLOWED_HOSTS` and a delivery

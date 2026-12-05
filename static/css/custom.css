@@ -905,8 +905,12 @@ input:focus-visible {
 }
 
 .newest-additions__title {
+  width: fit-content;
+  max-width: 100%;
   margin: 0 0 1rem;
-  color: var(--newest-ink);
+  padding: 0.1rem 0.35rem;
+  color: var(--brand-dark);
+  background: var(--brand-green);
   font: 800 1.5rem/1.2 "Manrope", sans-serif;
 }
 
@@ -976,25 +980,14 @@ input:focus-visible {
   outline-offset: -2px;
 }
 
-.newest-additions__directory {
-  align-self: flex-start;
-  margin-top: 0.75rem;
-  padding-block: 0.5rem;
-  color: var(--newest-ink);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-/* Two-column phone grid: the widget spans the row and is one row tall, so the
-   list is compact and the "All publications" link sits beside the title. */
+/* Two-column phone grid: the widget spans the row and is one row tall. */
 @media screen and (max-width: 768px) {
   .newest-additions {
     display: grid;
     grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     align-content: start;
-    column-gap: 1rem;
     padding: 1rem;
   }
 
@@ -1002,18 +995,6 @@ input:focus-visible {
     margin-bottom: 0.4rem;
     font-size: 1.35rem;
   }
-
-  .newest-additions__directory {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
-    margin: 0 0 0.4rem;
-  }
-
-  .newest-additions__list {
-    grid-column: 1 / -1;
-  }
-
 }
 
 

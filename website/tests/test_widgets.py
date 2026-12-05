@@ -43,6 +43,11 @@ class NewestAdditionsTests(TestCase):
         self.assertContains(response, 'id="newest-additions-title"', count=1)
         self.assertTemplateUsed(response, "components/newest_additions.html")
         self.assertContains(response, f'href="/publications/{self.sites[-1].pk}/"')
+        widget = render_to_string(
+            "components/newest_additions.html",
+            {"newest_additions": response.context["newest_additions"]},
+        )
+        self.assertNotIn('href="/publications/"', widget)
 
     def test_site_type_and_tags_follow_name_with_missing_metadata_omitted(self):
         site = self.sites[-1]

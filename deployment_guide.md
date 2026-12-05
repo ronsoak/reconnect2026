@@ -1,6 +1,7 @@
 # Reconnect: local development to Railway, through GitHub
 
 Reviewed against the repository and Railway documentation on **13 November 2026**.
+The email plan was updated on **5 December 2026**.
 
 Follow the numbered steps in order. A checkbox is a task to complete, not a claim
 that it has already been done. Stop at a failed check.
@@ -8,25 +9,26 @@ that it has already been done. Stop at a failed check.
 ## The deployment this guide uses
 
 - **Source:** the `ronsoak/reconnect2026` GitHub repository.
-- **Railway plan:** Hobby.
+- **Railway plan:** Pro.
 - **Database:** Railway PostgreSQL, separate from your local SQLite database.
 - **Advert images:** a Railway volume mounted at `/data`, with uploads in `/data/media`.
 - **Web serving:** Caddy serves static files and uploaded images; Gunicorn runs Django.
   Both run in the same web container so they can access the same volume.
-- **Contact email:** Resend's HTTPS API through Django Anymail, not SMTP.
+- **Contact email:** iCloud Mail SMTP using Django's built-in email backend.
 - **Scheduled work:** separate Railway cron services using the same GitHub revision.
 - **Initial capacity:** one web replica and one Gunicorn worker. The existing
   in-process rate limits are not shared across workers and reset on restarts.
 
 **Important: the repository is not production-ready yet.** Production settings,
 container configuration and the health endpoint exist, but the container and
-Railway proxy chain still need production-mode verification. The HTTPS email
-integration in Step 2.2 remains to be implemented. Do not deploy just by setting
+Railway proxy chain still need production-mode verification. The existing SMTP
+configuration must be tested with iCloud on Railway. Do not deploy just by setting
 Railway variables.
 
 Railway's current rules affect this plan:
 
-- Hobby does **not** support outbound SMTP. SMTP requires Pro or higher.
+- Outbound SMTP requires Pro or higher; Hobby does not support it. If upgrading,
+  redeploy the service after the upgrade.
 - Volumes are available at runtime, not during builds or pre-deploy commands.
 - Files created by a pre-deploy command do not appear in the running container.
 - A volume-backed web service has some downtime when redeployed. Do not promise
@@ -102,29 +104,23 @@ configuration; production proxy behaviour still needs verification:
 - Retain `TIME_ZONE="Australia/Melbourne"`.
 
 `dj-database-url`, `psycopg[binary]`, Gunicorn and Supervisor are pinned in
-[requirements.txt](requirements.txt). Django Anymail still needs to be added
-and tested as part of Step 2.2.
-Production also requires an explicit delivery `EMAIL_BACKEND`; the local
-console, dummy and in-memory backends are rejected when `DEBUG=False`.
+[requirements.txt](requirements.txt). Production requires an explicit delivery
+`EMAIL_BACKEND`; the local console, dummy and in-memory backends are rejected
+when `DEBUG=False`.
 
-### 2.2 Add the Hobby-compatible email backend
+### 2.2 Use the existing SMTP email backend
 
-Use Django Anymail's Resend backend:
+Django's built-in SMTP backend and environment-driven SMTP settings already
+exist; no Resend or Anymail integration is required for the chosen Pro plan.
+Use the iCloud Mail settings in Step 7 and verify actual sending in Step 11.
+The local development default remains the console backend.
 
-```python
-EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
-```
-
-Wire a private `RESEND_API_KEY` environment variable into
-`ANYMAIL["RESEND_API_KEY"]` in settings. Setting an environment variable alone
-does not make it a Django setting.
-
-Preserve the existing contact flow: save the message, attempt delivery, and keep
-the saved message plus its error state when delivery fails. Test both outcomes.
-Keep the console backend available for normal local development.
-
-Only outbound sending is required. Do not add inbound-email handling, webhook
-routes or webhook dependencies just to send contact notifications.
+The contact form saves the message before attempting delivery. If sending raises
+an error, the message remains in admin with **Email sent** unticked; the visitor
+still receives the submission confirmation. A tick means the send call returned
+without an error, not proof that the email reached the inbox. There is no
+automatic retry; check failed messages and logs. Existing tests cover the
+success and failure paths with test or mocked email, not real iCloud delivery.
 
 ### 2.3 Package the volume-backed production web service
 
@@ -186,8 +182,8 @@ Include `healthcheck.railway.app` in the production allowed-host list.
 Do not implement readiness as a constant Caddy response that succeeds while
 Gunicorn or PostgreSQL is down.
 
-Configuration and readiness regressions exist. Add email backend success and
-failure tests when implementing Step 2.2.
+Configuration, readiness and contact-email success/failure regressions exist.
+These do not replace the live SMTP test in Step 11.
 
 ### 2.5 Review files going to GitHub
 
@@ -271,8 +267,13 @@ has been exercised. Earlier passing tests do not certify new production changes.
    banner, custom Logic entries and any other settings not in the CSVs.
    These CSV commands do not migrate your entire local database, users, messages,
    historical monthly Analytics or uploaded files.
-6. In Resend, verify your sending domain using the DNS records it supplies.
-   Create a sending-only API key and choose a verified `DEFAULT_FROM_EMAIL`.
+6. Confirm the Railway workspace is on Pro and the iCloud Mail account can send
+   from `alex@antranaut.com`. In [account.apple.com](https://account.apple.com/),
+   go to **Sign-In and Security -> App-Specific Passwords** and generate a
+   password for Railway. Apple requires two-factor authentication. Use this
+   password, not the main Apple Account password, in Railway's Variables.
+   Consider separate app-specific passwords for staging and production.
+   Do not change working Cloudflare mail DNS records without a reason.
 7. In Cloudflare Turnstile, create/configure the widget. Add the Railway hostname
    and final hostname when they are known; use real production keys for live tests.
 8. Prepare a Bluesky app password only if enabling Bluesky posting at launch.
@@ -354,10 +355,14 @@ addresses with your actual values; do not use literal placeholders.
 | `CSRF_COOKIE_SECURE` | `True` |
 | `SECURE_SSL_REDIRECT` | `True` |
 | `SECURE_HSTS_SECONDS` | `300` initially; increase after successful HTTPS checks |
-| `EMAIL_BACKEND` | `anymail.backends.resend.EmailBackend` |
-| `RESEND_API_KEY` | The sending-only API key |
-| `DEFAULT_FROM_EMAIL` | Your verified sender, e.g. `Reconnect <noreply@example.com>` |
-| `CONTACT_EMAIL` | The inbox that should receive contact messages |
+| `EMAIL_BACKEND` | `django.core.mail.backends.smtp.EmailBackend` |
+| `EMAIL_HOST` | `smtp.mail.me.com` |
+| `EMAIL_PORT` | `587` |
+| `EMAIL_USE_TLS` | `True` (STARTTLS) |
+| `EMAIL_HOST_USER` | The full iCloud Mail address for the account, commonly an `@icloud.com` address; not necessarily the custom-domain address |
+| `EMAIL_HOST_PASSWORD` | The Apple app-specific password, kept secret |
+| `DEFAULT_FROM_EMAIL` | `Reconnect <alex@antranaut.com>`, if iCloud accepts it as an authorized sender |
+| `CONTACT_EMAIL` | `alex@antranaut.com` |
 | `TURNSTILE_SITE_KEY` | Turnstile public site key |
 | `TURNSTILE_SECRET_KEY` | Matching Turnstile secret key |
 
@@ -373,8 +378,13 @@ Do not use the local development key for production.
 Railway supplies `PORT`; the container must listen on it. Do not publish
 Gunicorn's loopback port separately.
 
-Leave SMTP variables out of this deployment. Hobby cannot deliver the existing
-SMTP configuration, regardless of the email provider's hostname or port.
+Add these SMTP variables to the Railway **web service**, not to this document or
+GitHub. Railway does not read the local `.env` file. The iCloud username may
+differ from `CONTACT_EMAIL`; verify the credentials and custom-domain sender by
+testing the actual form. If the sender is rejected, investigate iCloud's
+authorized addresses before launch rather than assuming delivery works.
+App-specific passwords are revoked when the primary Apple Account password is
+changed or reset; generate and configure a replacement if needed.
 
 Leave runtime tuning at its defaults for the first deployment unless you have
 approved changes. See [Runtime tuning](readme.md#runtime-tuning).
@@ -631,10 +641,12 @@ flags look right, and initial ingestion has been reviewed.
 8. Submit a contact message through the actual form. Wait past the signed
    minimum time and complete Turnstile. Confirm:
    - the saved message appears in admin;
-   - delivery is marked successful;
-   - the email actually arrives in the intended inbox.
+   - **Email sent** is ticked and the email actually arrives at
+     `alex@antranaut.com`;
+   - the message uses an accepted sender and Reply-To is the test visitor.
 9. In staging only, rehearse a provider failure, verify the message remains
-   saved with failed delivery, then restore the valid email configuration.
+   saved with **Email sent** unticked, then restore the valid email configuration.
+   Confirm the visitor still sees the submission confirmation.
 10. Verify HTTPS, secure cookies, admin CSRF submission and generated HTTPS
     sitemap/RSS URLs. Check for redirect loops.
 11. Verify distinct visitors reach Django with distinct trusted client IPs, and
@@ -712,7 +724,7 @@ clicks, contacts and possibly other synthetic changes.
 4. Repeat Steps 7-9 for production:
    - generate a different secret key;
    - reference production's own `${{Postgres.DATABASE_URL}}`;
-   - configure the verified sender, inbox and Turnstile keys;
+   - configure and verify the iCloud SMTP sender, inbox and Turnstile keys;
    - configure migrations, startup and readiness exactly as rehearsed;
    - verify `railway status` and SSH using `--environment production`.
 5. Enable and verify production database/media backups before importing.
@@ -841,7 +853,7 @@ None of these services needs Celery or a copy of the media volume.
    Analytics or recent recap data. Do not delete report-completion Logging
    records as a generic log cleanup.
 7. Configure deployment/job failure notifications and ongoing uptime checks.
-   Watch database/media storage use and Hobby costs.
+   Watch database/media storage use and Pro costs.
 
 ## 17. Future releases and recovery
 
@@ -880,7 +892,7 @@ One worker is an initial constraint, not a claim of scalable shared rate limitin
 - [ ] Caddy serves static/media; uploaded images survive redeployment.
 - [ ] The database-backed health check succeeds.
 - [ ] The final import has zero errors and its baseline was captured once.
-- [ ] HTTPS, admin login, Turnstile and real HTTPS email delivery work.
+- [ ] HTTPS, admin login, Turnstile and real SMTP email delivery work.
 - [ ] Mobile/tablet/desktop checks and analytics/report checks pass.
 - [ ] Database and media backups exist; restoration was rehearsed.
 - [ ] Cron commands, schedules, exit behaviour and first runs are verified.
@@ -900,9 +912,10 @@ these references rather than guessing or weakening safeguards:
 - [CLI installation](https://docs.railway.com/cli), [SSH/file transfers](https://docs.railway.com/cli/ssh)
   and [local `railway run`](https://docs.railway.com/cli/run)
 - [Cron behaviour and UTC schedules](https://docs.railway.com/cron-jobs)
-- [Hobby email restrictions](https://docs.railway.com/networking/outbound-networking)
+- [Railway SMTP availability](https://docs.railway.com/networking/outbound-networking)
+- [iCloud Mail SMTP settings](https://support.apple.com/en-us/102525)
+- [Apple app-specific passwords](https://support.apple.com/en-au/102654)
 - [Railway proxy headers](https://docs.railway.com/networking/public-networking/specs-and-limits)
 - [Custom domains](https://docs.railway.com/networking/domains)
 - [Deployment rollback](https://docs.railway.com/deployments/deployment-actions)
-- [Anymail's Resend backend](https://anymail.dev/en/stable/esps/resend/)
 - [Caddy reverse proxy configuration](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
