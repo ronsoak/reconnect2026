@@ -258,9 +258,10 @@ them up through plain names such as `var(--page)`. Browsers without CSS
 light/dark setting (Auto) until the visitor chooses Light or Dark in the footer;
 `static/js/theme.js` saves that choice in `localStorage` (no cookie, nothing sent
 to the server), and a small inline script in `templates/base.html` applies it
-before the page paints. Highlight Reel and ticker backgrounds use the
-full-strength brand green (#00ef6c) with dark text and keep the light palette in
-both themes (`color-scheme: light`). The footer is dark in both themes.
+before the page paints. The Highlight Reel masthead and ticker use the
+full-strength brand green (#00ef6c) with dark text. The Highlight Reel and ticker
+keep the light palette in both themes (`color-scheme: light`). The footer is dark
+in both themes.
 The feed options bar joins Category/Focus and
 Apply/Reset into two pairs, with rounded outer ends and square inner corners.
 On phones both pairs expand to fill their row, while dropdown panels fit below it.
@@ -369,14 +370,14 @@ group lifts above the footer so it never covers it.
 ## Newest Sites widget
 
 Dynamic, Newest and Popular include `templates/components/newest_additions.html`, titled
-"Newest Sites", on a white background with dark text.
+"Newest Sites", with a green header and theme-aware list surface.
 On tablet and desktop it is a medium
 (one column by two rows) card; on the two-column phone grid it spans the full
 row at one row tall. It lists up to five public publications
 with public articles, newest site ID first, respecting Category and Focus
 filters. Links open each publication's article page.
 Each entry has a larger linked site name, followed by its site type (when set)
-and wrapping Focus tags. A compact 0.65rem gap separates entries instead of divider lines.
+and wrapping Focus tags. Subtle divider lines separate entries.
 Long names wrap rather than being truncated. The list scrolls within the existing
 card footprint when the five entries need more room, including on phones.
 A subtle bottom shadow signals more sites below and disappears at the end.
@@ -429,8 +430,8 @@ widget has at least 600px of available width; on phones they become a swipeable
 row that snaps one card at a time, with the next card peeking in.
 There are no carousel controls; native horizontal scrolling and snapping work
 without JavaScript on narrow layouts.
-Horizontal divider lines frame a full-strength brand-green background with a dark
-heading and inset padding. Highlight images cover the full
+The full-width brand-green masthead has a dark heading; the cards sit on a white
+surface below it. Highlight images cover the full
 card, with white text over a dark bottom scrim (at least 82% black behind text)
 for readable contrast even on bright artwork. Ordinary cards use solid title areas.
 The card clips the scrim to its own rounded corners, without separate content rounding.

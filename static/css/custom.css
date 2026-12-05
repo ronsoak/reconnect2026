@@ -701,12 +701,12 @@ input:focus-visible {
   grid-column: 1 / -1;
   min-width: 0;
   align-self: start;
-  container-type: inline-size;
-  border-block: 1px solid var(--line);
-  padding: 1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
   color: var(--ink);
-  background: var(--brand-green);
-  /* Green sections keep the light palette so dark text stays readable. */
+  background: var(--surface);
+  /* Keep the masthead and its card surface the same in both themes. */
   color-scheme: light;
 }
 
@@ -715,20 +715,26 @@ input:focus-visible {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.25rem;
-  margin-block: 0.5rem 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--brand-green);
 }
 
 .highlight-reel__header h2 {
-  color: var(--ink);
-  font-family: "DM Sans", sans-serif;
-  font-size: clamp(1.5rem, 3vw, 2rem);
+  margin: 0;
+  color: var(--brand-dark);
+  font: 800 1.5rem/1.2 "Manrope", sans-serif;
 }
 
 .highlight-reel__description {
   margin: 0;
-  color: var(--ink);
+  color: var(--brand-dark);
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+.highlight-reel__body {
+  container-type: inline-size;
+  padding: 1.25rem;
 }
 
 /* Narrow reels (phones) are a swipeable row: one card in view with the next
@@ -899,16 +905,16 @@ input:focus-visible {
   --newest-bg: var(--surface);
   --newest-line: var(--line-soft);
   --newest-ink: var(--ink);
-  padding: 1.25rem;
+  /* Keep long entries from growing the feed row instead of scrolling. */
+  contain: size;
+  padding: 0;
   border-color: var(--newest-line);
   background: var(--newest-bg);
 }
 
 .newest-additions__title {
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 0 1rem;
-  padding: 0.1rem 0.35rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
   color: var(--brand-dark);
   background: var(--brand-green);
   font: 800 1.5rem/1.2 "Manrope", sans-serif;
@@ -918,11 +924,10 @@ input:focus-visible {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.65rem;
   min-height: 0;
   overflow-y: auto;
   margin: 0;
-  padding: 0.15rem 0.25rem;
+  padding: 0 1.25rem 1rem;
   list-style: none;
   background:
     linear-gradient(transparent, var(--newest-bg) 70%) 0 100% / 100% 2.5rem no-repeat local,
@@ -932,10 +937,15 @@ input:focus-visible {
 
 .newest-additions__site {
   flex-shrink: 0;
+  padding: 0.75rem 0;
+}
+
+.newest-additions__site + .newest-additions__site {
+  border-top: 1px solid var(--newest-line);
 }
 
 .newest-additions__name {
-  margin: 0;
+  margin: 0 0 0.25rem;
   font: 700 1.15rem/1.25 "Manrope", sans-serif;
   overflow-wrap: anywhere;
 }
@@ -946,7 +956,8 @@ input:focus-visible {
 }
 
 .newest-additions__type {
-  margin: 0.3rem 0 0;
+  display: inline;
+  margin: 0;
   color: var(--newest-ink);
   font-size: 0.8rem;
   font-weight: 600;
@@ -955,10 +966,8 @@ input:focus-visible {
 }
 
 .newest-additions__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.1rem 0.35rem;
-  margin: 0.2rem 0 0;
+  display: inline;
+  margin: 0;
   padding: 0;
   color: var(--newest-ink);
   font-size: 0.8rem;
@@ -967,8 +976,16 @@ input:focus-visible {
 }
 
 .newest-additions__tags li {
-  min-width: 0;
+  display: inline;
   overflow-wrap: anywhere;
+}
+
+.newest-additions__type + .newest-additions__tags::before {
+  content: "\00a0\00b7\00a0";
+}
+
+.newest-additions__tags li + li {
+  margin-left: 0.3em;
 }
 
 .newest-additions a:hover {
@@ -988,12 +1005,15 @@ input:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     align-content: start;
-    padding: 1rem;
   }
 
   .newest-additions__title {
-    margin-bottom: 0.4rem;
+    padding: 0.85rem 1rem;
     font-size: 1.35rem;
+  }
+
+  .newest-additions__list {
+    padding-inline: 1rem;
   }
 }
 

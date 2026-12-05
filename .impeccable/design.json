@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T01:31:46Z",
+  "generatedAt": "2026-12-05T03:54:56Z",
   "title": "Design System: Reconnect",
   "extensions": {
     "colorMeta": {
@@ -172,9 +172,9 @@
       "name": "Newest Sites",
       "kind": "card",
       "refersTo": "article-card",
-      "description": "Publication widget with a brand-green heading and linked site names.",
-      "html": "<aside class=\"ds-newest\" aria-labelledby=\"ds-newest-title\"><h2 class=\"ds-newest-title\" id=\"ds-newest-title\">Newest Sites</h2><ul class=\"ds-newest-list\"><li><a href=\"#\">Publication name</a><p>Website</p><p>News, Reviews</p></li><li><a href=\"#\">Another publication</a><p>Substack</p><p>Design, Indie</p></li></ul></aside>",
-      "css": ".ds-newest { padding: 1.25rem; border: 1px solid var(--line-soft, #d3d2cf); border-radius: 0.3rem; color: var(--ink, #353032); background: var(--surface, #fff); font-family: \"DM Sans\", sans-serif; } .ds-newest-title { width: fit-content; max-width: 100%; margin: 0 0 1rem; padding: 0.1rem 0.35rem; color: var(--brand-dark, #353032); background: var(--brand-green, #00ef6c); font: 800 1.5rem/1.2 \"Manrope\", sans-serif; } .ds-newest-list { display: flex; flex-direction: column; gap: 0.65rem; margin: 0; padding: 0; list-style: none; } .ds-newest-list a { color: inherit; font: 700 1.15rem/1.25 \"Manrope\", sans-serif; text-decoration: none; } .ds-newest-list p { margin: 0.2rem 0 0; font-size: 0.8rem; line-height: 1.35; } .ds-newest a:hover { text-decoration: underline; } .ds-newest a:focus-visible { outline: 3px solid var(--accent, #353032); outline-offset: 3px; }"
+      "description": "Publication widget with a full-width brand-green masthead and divided list.",
+      "html": "<aside class=\"ds-newest\" aria-labelledby=\"ds-newest-title\"><h2 class=\"ds-newest-title\" id=\"ds-newest-title\">Newest Sites</h2><ul class=\"ds-newest-list\"><li><a href=\"#\">Publication name</a><p>Website · News, Reviews</p></li><li><a href=\"#\">Another publication</a><p>Substack · Design, Indie</p></li></ul></aside>",
+      "css": ".ds-newest { overflow: hidden; border: 1px solid var(--line-soft, #d3d2cf); border-radius: 0.3rem; color: var(--ink, #353032); background: var(--surface, #fff); font-family: \"DM Sans\", sans-serif; } .ds-newest-title { margin: 0; padding: 1rem 1.25rem; color: var(--brand-dark, #353032); background: var(--brand-green, #00ef6c); font: 800 1.5rem/1.2 \"Manrope\", sans-serif; } .ds-newest-list { margin: 0; padding: 0 1.25rem 1rem; list-style: none; } .ds-newest-list li { padding: 0.75rem 0; } .ds-newest-list li + li { border-top: 1px solid var(--line-soft, #d3d2cf); } .ds-newest-list a { color: inherit; font: 700 1.15rem/1.25 \"Manrope\", sans-serif; text-decoration: none; } .ds-newest-list p { margin: 0.25rem 0 0; font-size: 0.8rem; line-height: 1.35; } .ds-newest a:hover { text-decoration: underline; } .ds-newest a:focus-visible { outline: 3px solid var(--accent, #353032); outline-offset: -2px; }"
     }
   ],
   "narrative": {

@@ -116,8 +116,8 @@ are the implementation reference; older concept images do not override them.
 Colours are defined once, as light/dark pairs, in [static/css/theme.css](static/css/theme.css).
 The site follows the device setting (Auto) unless the visitor picks Light or Dark
 in the footer. The light palette below is approved; the dark values are
-readable placeholders awaiting a chosen dark palette. The brand-green Highlight
-Reel and ticker, and the dark footer, look the same in both themes.
+readable placeholders awaiting a chosen dark palette. The Highlight Reel and
+brand-green ticker, and the dark footer, look the same in both themes.
 
 ## Overview
 
@@ -254,11 +254,14 @@ the card, with white text over a dark bottom scrim.
   handling and image eligibility; do not introduce a new placeholder requirement.
 - **Size:** Small is 1x1, medium is 1x2 and large is 2x2 grid cells. The cover
   art fills the space left by the text.
-- **Newest Sites:** Keep five linked names in a white widget, with
-  larger site-name headings, site type beneath and wrapping Focus tags below that.
-  Separate entries with a compact `0.65rem` gap, not rules. Missing metadata is omitted; long
-  entries scroll within the existing responsive card footprint, with a bottom
+- **Newest Sites:** Use a full-width brand-green masthead above a theme-aware
+  list of up to five linked names. Show site type and wrapping Focus tags beneath
+  each name, with quiet divider lines between entries. Missing metadata is omitted;
+  long entries scroll within the existing responsive card footprint, with a bottom
   shadow indicating more content until the end of the list.
+- **Highlight Reel:** Use a full-width brand-green masthead above a white
+  surface of cover-led cards. Keep this widget light in both themes and preserve
+  the swipeable card row on narrow screens.
 
 ### Inputs / Fields
 - **Style:** White search field with charcoal text, quiet-divider border and
