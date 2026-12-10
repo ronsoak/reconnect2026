@@ -33,6 +33,9 @@ python manage.py runserver
   Bluesky sessions. With `DEBUG=True` and no `DATABASE_URL`, Django uses the
   existing `db.sqlite3`. No database is migrated or copied automatically.
 
+In admin, each site requires at least one category. Hold Control (Command on Mac)
+in the Categories list to select multiple categories.
+
 ## Tests
 
 ```bash

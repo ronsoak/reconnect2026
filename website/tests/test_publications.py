@@ -5,9 +5,69 @@ from unittest.mock import patch
 from urllib.parse import parse_qs
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
+from django.urls import reverse
 
 from website.models import Adverts, Articles, Logic, Sites
+
+
+class SiteAdminCategoriesTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = get_user_model().objects.create_superuser(
+            username="admin", password="test-password",
+        )
+        cls.first = Logic.objects.create(logic_type="CATEGORY", value="Games")
+        cls.second = Logic.objects.create(logic_type="CATEGORY", value="Tabletop")
+        cls.tag = Logic.objects.create(logic_type="TAG", value="News")
+        cls.site_type = Logic.objects.create(logic_type="SITE_TYPE", value="Website")
+        cls.site = Sites.objects.create(
+            name="Existing", url="https://existing.example",
+            rss_feed="https://existing.example/feed", site_type=cls.site_type,
+            description="Existing publication",
+        )
+        cls.site.categories.add(cls.first, cls.second)
+        cls.site.tags.add(cls.tag)
+
+    def setUp(self):
+        self.client.force_login(self.admin)
+        self.data = {
+            "name": "Existing", "url": "https://existing.example",
+            "rss_feed": "https://existing.example/feed", "site_type": self.site_type.pk,
+            "description": "Existing publication", "tags": [self.tag.pk],
+            "modifier": "2", "last_article": "0", "article_count": "0", "batch_num": "0",
+            "auto_post": "on", "recap": "on", "_save": "Save",
+        }
+
+    def test_edit_shows_existing_categories_and_saves_changes(self):
+        url = reverse("admin:website_sites_change", args=[self.site.pk])
+        response = self.client.get(url)
+        form = response.context["adminform"].form
+        self.assertEqual(set(form["categories"].value()), {self.first.pk, self.second.pk})
+        self.assertQuerySetEqual(form.fields["categories"].queryset, [self.first, self.second])
+        self.assertContains(response, 'name="categories"')
+
+        response = self.client.post(url, {**self.data, "categories": [self.second.pk]})
+        self.assertEqual(response.status_code, 302)
+        self.assertQuerySetEqual(self.site.categories.all(), [self.second])
+        self.assertQuerySetEqual(self.site.tags.all(), [self.tag])
+
+    def test_add_requires_categories_and_rejects_other_logic_types(self):
+        url = reverse("admin:website_sites_add")
+        data = {
+            **self.data, "name": "New", "url": "https://new.example",
+            "rss_feed": "https://new.example/feed",
+        }
+        for categories in ([], [self.tag.pk]):
+            response = self.client.post(url, {**data, "categories": categories})
+            self.assertFormError(response.context["adminform"].form, "categories",
+                                 "This field is required." if not categories else
+                                 f"Select a valid choice. {self.tag.pk} is not one of the available choices.")
+        response = self.client.post(url, {**data, "categories": [self.first.pk, self.second.pk]})
+        self.assertEqual(response.status_code, 302)
+        site = Sites.objects.get(url="https://new.example")
+        self.assertQuerySetEqual(site.categories.all(), [self.first, self.second])
 
 
 class PublicationsDirectoryTests(TestCase):

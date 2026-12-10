@@ -21,6 +21,7 @@ from website.models import (
 )
 from unfold.admin import ModelAdmin                                     # for the Admin theme
 from unfold.contrib.forms.widgets import ArrayWidget, WysiwygWidget     # for the Admin theme
+from unfold.widgets import UnfoldAdminSelectMultipleWidget
 
 # ===== ===== ===== ===== ===== ===== ===== ===== 
 # Website Logic
@@ -38,6 +39,12 @@ class LogicAdmin(ModelAdmin):
 # Sites
 # ===== ===== ===== ===== ===== ===== ===== ===== 
 class SitesAdminForm(forms.ModelForm):
+    categories = forms.ModelMultipleChoiceField(
+        queryset=Logic.objects.filter(logic_type="CATEGORY"),
+        widget=UnfoldAdminSelectMultipleWidget,
+        help_text="Select one or more categories. Hold Control (or Command on Mac) to select multiple.",
+    )
+
     class Meta:
         model = Sites
         fields = '__all__'
