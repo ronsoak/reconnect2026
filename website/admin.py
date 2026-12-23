@@ -3,6 +3,9 @@
 # ===== ===== ===== ===== 
 from django import forms
 from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import GroupAdmin as DjangoGroupAdmin, UserAdmin as DjangoUserAdmin
+from django.contrib.auth.models import Group
 from django.urls import reverse
 from django.utils.html import format_html
 from website.models import (
@@ -21,7 +24,27 @@ from website.models import (
 )
 from unfold.admin import ModelAdmin                                     # for the Admin theme
 from unfold.contrib.forms.widgets import ArrayWidget, WysiwygWidget     # for the Admin theme
-from unfold.widgets import UnfoldAdminSelectMultipleWidget
+from unfold.widgets import UnfoldAdminCheckboxSelectMultipleWidget
+
+
+class CheckboxRelationsMixin:
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        kwargs["widget"] = UnfoldAdminCheckboxSelectMultipleWidget
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+
+admin.site.unregister(get_user_model())
+admin.site.unregister(Group)
+
+
+@admin.register(get_user_model())
+class UserAdmin(CheckboxRelationsMixin, DjangoUserAdmin):
+    filter_horizontal = ()
+
+
+@admin.register(Group)
+class GroupAdmin(CheckboxRelationsMixin, DjangoGroupAdmin):
+    filter_horizontal = ()
 
 # ===== ===== ===== ===== ===== ===== ===== ===== 
 # Website Logic
@@ -41,13 +64,14 @@ class LogicAdmin(ModelAdmin):
 class SitesAdminForm(forms.ModelForm):
     categories = forms.ModelMultipleChoiceField(
         queryset=Logic.objects.filter(logic_type="CATEGORY"),
-        widget=UnfoldAdminSelectMultipleWidget,
-        help_text="Select one or more categories. Hold Control (or Command on Mac) to select multiple.",
+        widget=UnfoldAdminCheckboxSelectMultipleWidget,
+        help_text="Select one or more categories for this site.",
     )
 
     class Meta:
         model = Sites
         fields = '__all__'
+        widgets = {"tags": UnfoldAdminCheckboxSelectMultipleWidget}
 
 class SitesAdmin(ModelAdmin):
     form = SitesAdminForm

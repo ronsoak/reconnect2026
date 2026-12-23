@@ -21,6 +21,7 @@ class SiteAdminCategoriesTests(TestCase):
         cls.first = Logic.objects.create(logic_type="CATEGORY", value="Games")
         cls.second = Logic.objects.create(logic_type="CATEGORY", value="Tabletop")
         cls.tag = Logic.objects.create(logic_type="TAG", value="News")
+        cls.other_tag = Logic.objects.create(logic_type="TAG", value="Reviews")
         cls.site_type = Logic.objects.create(logic_type="SITE_TYPE", value="Website")
         cls.site = Sites.objects.create(
             name="Existing", url="https://existing.example",
@@ -46,12 +47,17 @@ class SiteAdminCategoriesTests(TestCase):
         form = response.context["adminform"].form
         self.assertEqual(set(form["categories"].value()), {self.first.pk, self.second.pk})
         self.assertQuerySetEqual(form.fields["categories"].queryset, [self.first, self.second])
-        self.assertContains(response, 'name="categories"')
+        self.assertContains(response, 'type="checkbox" name="categories"', count=2)
+        self.assertContains(response, 'type="checkbox" name="tags"', count=2)
+        self.assertEqual(list(form["tags"].value()), [self.tag.pk])
+        self.assertNotContains(response, "Hold down")
 
-        response = self.client.post(url, {**self.data, "categories": [self.second.pk]})
+        response = self.client.post(url, {
+            **self.data, "categories": [self.second.pk], "tags": [self.tag.pk, self.other_tag.pk],
+        })
         self.assertEqual(response.status_code, 302)
         self.assertQuerySetEqual(self.site.categories.all(), [self.second])
-        self.assertQuerySetEqual(self.site.tags.all(), [self.tag])
+        self.assertQuerySetEqual(self.site.tags.all(), [self.tag, self.other_tag])
 
     def test_add_requires_categories_and_rejects_other_logic_types(self):
         url = reverse("admin:website_sites_add")
