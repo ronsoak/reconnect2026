@@ -12,7 +12,9 @@ __pycache__/
 
 # Django
 db.sqlite3
+db.sqlite3-*
 media/
+staticfiles/
 
 # Environment variables
 .env
@@ -41,14 +43,16 @@ backups/
 .coverage
 htmlcov/
 
-# Django migrations
+# Local development and design tooling
+.agents/
+.aider-desk/
+.codex/
+.impeccable/
 
 # Other
-agents.md
 SKILL.md 
 */skills/*
 skills*
 *hooks*
-product.md
 /helper_image*
 /helper_image/*
