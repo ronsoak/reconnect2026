@@ -541,8 +541,10 @@ The backfill checks each publication's feed once, matching entries by exact
 article URL, then fetches page metadata for articles not found in the feed or
 without a summary. It uses guarded public-URL fetching, bounded response sizes
 and timeouts. `--limit 0` (the default) tries all blank excerpts; use a limit
-to control traffic. It includes hidden articles and publications. Existing
-nonblank excerpts are never overwritten, including edits made during the run.
+to control traffic. It skips hidden articles, articles with the site-hidden
+flag, and articles from hidden publications. Existing nonblank excerpts are
+never overwritten, including edits made during the run. Visibility is checked
+again before saving.
 Some articles may remain blank because their feeds or pages lack descriptions.
 Feed failures are reported and fall back to page metadata; page fetch failures
 are reported and make the command exit non-zero after processing, without

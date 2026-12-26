@@ -79,7 +79,58 @@ class ExcerptTests(TestCase):
         call_command("backfill_excerpts", stdout=out)
         self.second.refresh_from_db()
         self.assertEqual(self.second.excerpt, "Edited while running")
-        self.assertIn("excerpt changed during the run", out.getvalue())
+        self.assertIn("excerpt changed or article is no longer public", out.getvalue())
+
+    @patch("website.management.commands.backfill_excerpts.fetch_text", return_value=(PAGE, "https://example.com/second"))
+    @patch("website.management.commands.backfill_excerpts.fetch", return_value=(FEED, None))
+    def test_backfill_only_attempts_public_articles_without_excerpts(self, fetch_feed, fetch_page):
+        hidden_site = Sites.objects.create(
+            name="Hidden", url="https://hidden.example", rss_feed="https://hidden.example/feed", hidden=True,
+        )
+        hidden_article = Articles.objects.create(
+            site=self.site, title="Hidden", url="https://example.com/hidden", hidden=True,
+        )
+        site_hidden_flag = Articles.objects.create(
+            site=self.site, title="Site flag", url="https://example.com/site-flag", site_hide=True,
+        )
+        hidden_publication_article = Articles.objects.create(
+            site=hidden_site, title="Hidden site", url="https://hidden.example/story",
+        )
+        out = StringIO()
+        call_command("backfill_excerpts", stdout=out)
+        self.first.refresh_from_db()
+        self.second.refresh_from_db()
+        self.saved.refresh_from_db()
+        self.assertEqual(self.first.excerpt, "First & second More text")
+        self.assertEqual(self.second.excerpt, "Page & preview")
+        self.assertEqual(self.saved.excerpt, "Keep this")
+        for article in (hidden_article, site_hidden_flag, hidden_publication_article):
+            article.refresh_from_db()
+            self.assertEqual(article.excerpt, "")
+        self.assertEqual(fetch_feed.call_count, 1)
+        self.assertEqual(fetch_page.call_count, 1)
+        self.assertIn("Attempted 2;", out.getvalue())
+        fetch_feed.reset_mock()
+        fetch_page.reset_mock()
+        out = StringIO()
+        call_command("backfill_excerpts", stdout=out)
+        self.assertIn("Attempted 0;", out.getvalue())
+        fetch_feed.assert_not_called()
+        fetch_page.assert_not_called()
+
+    @patch("website.management.commands.backfill_excerpts.fetch_text", return_value=(PAGE, "https://example.com/second"))
+    @patch("website.management.commands.backfill_excerpts.fetch", return_value=(FEED, None))
+    def test_backfill_rechecks_visibility_before_saving(self, fetch_feed, fetch_page):
+        def hide_site(*args, **kwargs):
+            Sites.objects.filter(pk=self.site.pk).update(hidden=True)
+            return PAGE, self.second.url
+
+        fetch_page.side_effect = hide_site
+        out = StringIO()
+        call_command("backfill_excerpts", stdout=out)
+        self.second.refresh_from_db()
+        self.assertEqual(self.second.excerpt, "")
+        self.assertIn("article is no longer public", out.getvalue())
 
     @patch("website.management.commands.backfill_excerpts.fetch_text", return_value=(PAGE, "https://example.com/second"))
     @patch("website.management.commands.backfill_excerpts.fetch", return_value=(FEED, None))

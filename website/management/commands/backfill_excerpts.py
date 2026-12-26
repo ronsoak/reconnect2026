@@ -1,5 +1,5 @@
 """
-Fill blank article excerpts from their RSS feed or article page metadata.
+Fill blank public-article excerpts from their RSS feed or article page metadata.
 
 Examples:
     python manage.py backfill_excerpts --dry-run --limit 50
@@ -12,12 +12,12 @@ import requests
 from django.core.management.base import BaseCommand, CommandError
 
 from website.excerpts import feed_excerpt, page_excerpt
-from website.models import Articles
+from website.feed import visible_articles
 from website.safe_fetch import UnsafeURL, build_safe_session, fetch, fetch_text
 
 
 class Command(BaseCommand):
-    help = "Fill blank excerpts using RSS summaries first, then page metadata."
+    help = "Fill blank public-article excerpts using RSS summaries first, then page metadata."
 
     def add_arguments(self, parser):
         parser.add_argument("--dry-run", action="store_true", help="Fetch and report previews without saving.")
@@ -29,7 +29,7 @@ class Command(BaseCommand):
         timeout = options["request_timeout"]
         if limit < 0 or timeout <= 0:
             raise CommandError("--limit must be non-negative and --request-timeout must be positive.")
-        articles = Articles.objects.filter(excerpt="").select_related("site").order_by("-published", "pk")
+        articles = visible_articles().filter(excerpt="").select_related("site").order_by("-published", "pk")
         if limit:
             articles = articles[:limit]
         session = build_safe_session(retries=1, user_agent="django-ingest-bot/1.0")
@@ -72,10 +72,12 @@ class Command(BaseCommand):
                 if options["dry_run"]:
                     self.stdout.write(f"Article {article.pk} ({source}): {excerpt}")
                 else:
-                    updated = Articles.objects.filter(pk=article.pk, excerpt="").update(excerpt=excerpt)
+                    updated = visible_articles().filter(pk=article.pk, excerpt="").update(excerpt=excerpt)
                     saved += updated
                     if not updated:
-                        self.stdout.write(f"Article {article.pk}: skipped; excerpt changed during the run.")
+                        self.stdout.write(
+                            f"Article {article.pk}: skipped; excerpt changed or article is no longer public."
+                        )
         finally:
             session.close()
         self.stdout.write(
