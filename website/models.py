@@ -7,6 +7,8 @@ from django.db import models                            # Brings in models conce
 from django.db import transaction                       # Needed for save overide
 from django.db.models import F                          # Needed for math
 from django.db.models import Q, UniqueConstraint        # Needed to limit logging run id value
+from django.db.models.functions import Length
+from django.db.models.lookups import LessThanOrEqual
 from django.utils import timezone                       # needed for time delta 
 
 # ===== ===== ===== ===== ===== ===== ===== ===== 
@@ -119,6 +121,7 @@ class SiteCategory(models.Model):
 class Articles(models.Model):
     # Fields
     title       = models.CharField(max_length=256,blank=False,null=False,help_text="", verbose_name="Article Title")
+    excerpt     = models.TextField(max_length=250, validators=[MaxLengthValidator(250)], blank=True, default="", help_text="Optional article preview, up to 250 characters.", verbose_name="Excerpt")
     url         = models.URLField(blank=False,null=False, help_text="", verbose_name="Article URL")
     image_url   = models.CharField(max_length=512,blank=False,null=False,help_text="", verbose_name="Image Reference")
     site        = models.ForeignKey(Sites, on_delete=models.PROTECT)
@@ -144,7 +147,13 @@ class Articles(models.Model):
         ordering = ['-created']
         verbose_name = "Articles"
         verbose_name_plural = "Articles"
-        constraints = [models.UniqueConstraint(fields=["url"], name='unique_url')]
+        constraints = [
+            models.UniqueConstraint(fields=["url"], name='unique_url'),
+            models.CheckConstraint(
+                condition=LessThanOrEqual(Length("excerpt"), 250),
+                name="article_excerpt_max_length",
+            ),
+        ]
         indexes = [
             # Feed pages: visible articles, newest first, ties by run_id (pool for Newest and the new bucket)
             models.Index(fields=['hidden', 'site_hide', '-published', 'run_id'], name='art_visible_published_idx'),

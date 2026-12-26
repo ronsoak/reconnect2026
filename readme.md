@@ -500,6 +500,7 @@ Each script has its own usage examples at the top of its file. Add `--dry-run` w
 | `batch_sites` | Puts sites into ingest batches |
 | `ingest_all` | Ingests every batch (`--batch N` for one batch) |
 | `ingest_batch` | Fetches articles for one batch, called by `ingest_all` |
+| `backfill_excerpts` | Fills blank article excerpts from RSS summaries or page metadata (`--dry-run`, `--limit`) |
 | `count_articles` | Updates the article count per site |
 | `last_article` | Updates the days since each site's last article |
 | `hide_sites` | Hides sites with no recent articles and marks them dormant |
@@ -516,6 +517,38 @@ Each script has its own usage examples at the top of its file. Add `--dry-run` w
 without rolling back completed imports. After resolving the cause, run
 `python manage.py count_articles --mode full` to reconcile counts before retrying.
 Do not repeat a failed run's incremental mini count: it may already have updated some sites.
+
+### Article excerpts
+
+Articles have an optional excerpt, limited to 250 characters and editable in
+admin. New RSS imports use the feed summary first, then the article page's
+Open Graph, standard or Twitter description metadata when no summary is
+available. HTML is converted to plain text, whitespace is normalized, and
+longer descriptions are trimmed to 250 characters. Articles with no available
+description remain blank. Excerpts are stored only; they are not yet displayed
+on the website or added to the API. Reversing the excerpt migration deletes
+the stored excerpts; back up the database before rolling it back.
+
+Existing articles are not updated by normal ingestion. To fill blank excerpts,
+back up the database and first review a small sample:
+
+```sh
+python manage.py backfill_excerpts --dry-run --limit 50
+python manage.py backfill_excerpts --limit 50
+```
+
+The backfill checks each publication's feed once, matching entries by exact
+article URL, then fetches page metadata for articles not found in the feed or
+without a summary. It uses guarded public-URL fetching, bounded response sizes
+and timeouts. `--limit 0` (the default) tries all blank excerpts; use a limit
+to control traffic. It includes hidden articles and publications. Existing
+nonblank excerpts are never overwritten, including edits made during the run.
+Some articles may remain blank because their feeds or pages lack descriptions.
+Feed failures are reported and fall back to page metadata; page fetch failures
+are reported and make the command exit non-zero after processing, without
+rolling back successful updates. Resolve errors and rerun to retry blanks.
+`--dry-run` fetches external pages and displays proposed excerpts but saves
+nothing; source content can change between preview and a real run.
 
 For `import_articles`, the CSV `site` column (or the `--site` fallback) accepts a
 publication name or an HTTP(S) publication URL. URLs match `Sites.url` exactly,

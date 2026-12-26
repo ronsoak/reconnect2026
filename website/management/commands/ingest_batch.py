@@ -18,6 +18,7 @@ from django.utils import timezone
 from interruptingcow import timeout
 from typing import Any, Optional
 from website.images import clean_image_url
+from website.excerpts import feed_excerpt, page_excerpt
 from website.models import Sites, Articles, Logging
 from website.safe_fetch import UnsafeURL, build_safe_session, fetch, fetch_text
 
@@ -153,13 +154,17 @@ class Command(BaseCommand):
 
                             # Try to get an image preview (best-effort)
                             image_url = ""
+                            page = ""
+                            excerpt = feed_excerpt(entry)
                             try:
                                 from linkpreview import link_preview
 
                                 page, final_url = fetch_text(session, link, timeout=request_timeout, max_bytes=1048576)
                                 lp = link_preview(final_url, content=page, parser="lxml")
                                 image_url = getattr(lp, "image", "") or ""
-                            except Exception:
+                            except Exception as exc:
+                                if not excerpt and not page:
+                                    self.stderr.write(f"Article preview unavailable for {link}: {exc}")
                                 image_url = getattr(site, "logo", None)
                                 if hasattr(image_url, "url"):
                                     image_url = image_url.url
@@ -173,6 +178,7 @@ class Command(BaseCommand):
                                         url=link,
                                         defaults={
                                             "title": title[:255],
+                                            "excerpt": excerpt or page_excerpt(page),
                                             "image_url": clean_image_url(str(image_url)) if image_url else "",
                                             "site": site,
                                             "published": pub_date,
