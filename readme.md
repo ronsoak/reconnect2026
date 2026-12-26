@@ -745,7 +745,10 @@ hashtag without spaces or a trailing apostrophe-s, each separated by a blank lin
 `@` is accepted), not a profile URL. Handle resolution failures stop the run
 rather than silently omitting a requested mention.
 
-The article URL/title is embedded as a rich link. Its image is downloaded through
+The article URL/title is embedded as a rich link, with the article's excerpt as
+its description (trimmed to 250 characters). If the excerpt is blank, the
+description is `From <publication>`. Dry-run shows this description too.
+Its image is downloaded through
 the guarded fetcher; absent, invalid, inaccessible or oversized images produce
 a warning and use a stable local image from `static/images/article-fallbacks/`.
 Thumbnails are flattened to JPEG and compressed below 1 MB. Missing/broken local

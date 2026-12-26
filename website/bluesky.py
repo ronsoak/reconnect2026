@@ -20,6 +20,7 @@ from django.utils import timezone
 from PIL import Image, ImageOps, UnidentifiedImageError
 import requests
 
+from website.excerpts import EXCERPT_MAX_LENGTH
 from website.feed import visible_articles
 from website.images import FALLBACK_IMAGE_DIR, fallback_image_url, is_valid_image_url
 from website.models import BlueskySession, ScheduledPost, ScheduledPostRun
@@ -115,6 +116,11 @@ def post_text(article, mention_did=None):
     if len(text) > 300 or len(text.encode("utf-8")) > 3000:
         raise BlueskyError("Post text is too long; shorten the publication name or category.")
     return text, facets
+
+
+def article_description(article):
+    excerpt = (article.excerpt or "").strip()
+    return excerpt[:EXCERPT_MAX_LENGTH].rstrip() if excerpt else f"From {article.site.name}"
 
 
 def jpeg_thumbnail(content):
@@ -451,7 +457,7 @@ class BlueskyClient:
                 "$type": "app.bsky.embed.external",
                 "external": {
                     "uri": article.url, "title": article.title,
-                    "description": f"From {article.site.name}", "thumb": blob,
+                    "description": article_description(article), "thumb": blob,
                 },
             },
         }

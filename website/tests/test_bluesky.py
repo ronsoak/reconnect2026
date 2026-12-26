@@ -14,7 +14,7 @@ from PIL import Image
 import requests
 
 from website.bluesky import (
-    BlueskyClient, BlueskyError, article_thumbnail, due_scheduled_posts, eligible_articles,
+    BlueskyClient, BlueskyError, article_description, article_thumbnail, due_scheduled_posts, eligible_articles,
     jpeg_thumbnail, new_record_key, post_text, scheduled_post_facets,
 )
 from website.models import Articles, BlueskySession, Logic, ScheduledPost, ScheduledPostRun, Sites
@@ -126,6 +126,21 @@ class BlueskyTests(BlueskyFixtures, TestCase):
         self.assertEqual(self.article.bluesky_rkey, "")
         self.assertIn("Reconnect Recommends", output.getvalue())
         self.assertIn("Local placeholder", output.getvalue())
+
+    def test_description_handles_length_unicode_and_missing_excerpt(self):
+        for length in (249, 250, 251):
+            with self.subTest(length=length):
+                self.article.excerpt = "  " + "🎮" * length + "  "
+                self.assertEqual(article_description(self.article), "🎮" * min(length, 250))
+        for value in ("", " \n "):
+            self.article.excerpt = value
+            self.assertEqual(article_description(self.article), "From Example")
+
+    def test_dry_run_shows_same_description_as_post(self):
+        Articles.objects.filter(pk=self.article.pk).update(excerpt="A preview of the article.")
+        output = StringIO()
+        call_command("post_bluesky", "--only", "articles", "--dry-run", stdout=output)
+        self.assertEqual(json.loads(output.getvalue())["description"], "A preview of the article.")
 
     @override_settings(BLUESKY_IDENTIFIER="", BLUESKY_APP_PASSWORD="")
     def test_missing_credentials_fail_without_marking_posted(self):
@@ -263,6 +278,7 @@ class BlueskyClientTests(BlueskyFixtures, TestCase):
 
     def test_live_payload_has_mention_hashtag_and_rich_link_thumbnail(self):
         self.article.site.bluesky = "example.bsky.social"
+        self.article.excerpt = "A description from the publication."
         self.session.request.side_effect = [
             self.response({"error": "RecordNotFound"}, 400),
             self.response({"did": "did:plc:publication"}),
@@ -277,9 +293,40 @@ class BlueskyClientTests(BlueskyFixtures, TestCase):
         record = payload["record"]
         self.assertEqual(record["embed"]["external"]["uri"], self.article.url)
         self.assertEqual(record["embed"]["external"]["title"], self.article.title)
+        self.assertEqual(record["embed"]["external"]["description"], "A description from the publication.")
         self.assertIn("thumb", record["embed"]["external"])
         self.assertEqual(record["facets"][0]["features"][0]["did"], "did:plc:publication")
         self.assertFalse(request.kwargs["allow_redirects"])
+
+    def test_published_payload_uses_fallback_image_and_description(self):
+        self.article.image_url = "https://example.com/broken.png"
+        self.article.excerpt = ""
+        self.session.request.side_effect = [
+            self.response({"error": "RecordNotFound"}, 400),
+            self.response({"blob": {"$type": "blob"}}),
+            self.response({"uri": self.client.post_uri(self.article)}),
+        ]
+        warn = Mock()
+        with patch("website.bluesky.fetch", side_effect=requests.Timeout()):
+            self.client.publish(self.article, warn)
+        upload = self.session.request.call_args_list[-2]
+        self.assertTrue(upload.kwargs["data"].startswith(b"\xff\xd8"))
+        record = self.session.request.call_args.kwargs["json"]["record"]
+        self.assertEqual(record["embed"]["external"]["description"], "From Example")
+        self.assertEqual(record["embed"]["external"]["thumb"], {"$type": "blob"})
+        warn.assert_called_once()
+
+    def test_published_payload_trims_description_to_250_characters(self):
+        self.article.excerpt = "x" * 251
+        self.session.request.side_effect = [
+            self.response({"error": "RecordNotFound"}, 400),
+            self.response({"blob": {"$type": "blob"}}),
+            self.response({"uri": self.client.post_uri(self.article)}),
+        ]
+        with patch("website.bluesky.article_thumbnail", return_value=b"jpeg"):
+            self.client.publish(self.article, Mock())
+        external = self.session.request.call_args.kwargs["json"]["record"]["embed"]["external"]
+        self.assertEqual(external["description"], "x" * 250)
 
     def test_uncertain_create_result_reconciles_same_key(self):
         self.session.request.side_effect = [

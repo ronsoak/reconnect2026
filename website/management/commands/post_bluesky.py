@@ -26,7 +26,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from website.bluesky import (
-    BlueskyClient, BlueskyError, due_scheduled_posts, eligible_articles,
+    BlueskyClient, BlueskyError, article_description, due_scheduled_posts, eligible_articles,
     new_record_key, post_text, scheduled_post_facets,
 )
 from website.models import Articles, ScheduledPost, ScheduledPostRun
@@ -105,7 +105,8 @@ class Command(BaseCommand):
             raise CommandError(f"Article {article.pk}: {exc}") from exc
         self.stdout.write(json.dumps({
             "article_id": article.pk, "text": text, "link": article.url,
-            "title": article.title, "image": article.image_url or "Local placeholder",
+            "title": article.title, "description": article_description(article),
+            "image": article.image_url or "Local placeholder",
             "image_fallback": "Stable local placeholder if the image is absent or unusable.",
             "mention": "Resolved to a clickable mention during live posting." if article.site.bluesky else None,
         }, ensure_ascii=False, indent=2))

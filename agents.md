@@ -195,6 +195,8 @@ is not evidence that a deployment step has been completed.
   the app password only when refresh fails.
 - Bluesky uses all assigned categories as hashtags; `Geek Culture` maps to
   `#geek`. Do not reduce posting to the two categories displayed on cards.
+- Article rich links use the excerpt as their description, or `From <publication>`
+  when blank. Missing or unusable images use the existing local fallback artwork.
 
 ### Shared pages and administration
 
