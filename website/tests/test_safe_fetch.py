@@ -6,6 +6,7 @@ from unittest import mock
 from django.test import SimpleTestCase
 
 from website import safe_fetch
+from website.excerpts import fetch_head_excerpt
 from website.safe_fetch import UnsafeURL, build_safe_session, check_scheme_and_host, fetch_text, is_public_ip, public_addresses
 
 PUBLIC_IP = "93.184.216.34"
@@ -92,6 +93,8 @@ class SafeFetchTests(SimpleTestCase):
                     "http://169.254.169.254/latest/meta-data/", f"http://[::1]:{self.port}/"):
             with self.assertRaises(UnsafeURL, msg=url):
                 fetch_text(session, url, timeout=2)
+            with self.assertRaises(UnsafeURL, msg=url):
+                fetch_head_excerpt(session, url, timeout=2)
 
     def test_public_url_is_fetched(self):
         self.pretend_public()
@@ -103,6 +106,8 @@ class SafeFetchTests(SimpleTestCase):
         self.pretend_public()
         with self.assertRaises(UnsafeURL):
             fetch_text(build_safe_session(retries=0), "http://good.test/redirect", timeout=2)
+        with self.assertRaises(UnsafeURL):
+            fetch_head_excerpt(build_safe_session(retries=0), "http://good.test/redirect", timeout=2)
 
     def test_response_size_is_capped(self):
         self.pretend_public()

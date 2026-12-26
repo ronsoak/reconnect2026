@@ -539,8 +539,10 @@ python manage.py backfill_excerpts --limit 50
 
 The backfill checks each publication's feed once, matching entries by exact
 article URL, then fetches page metadata for articles not found in the feed or
-without a summary. It uses guarded public-URL fetching, bounded response sizes
-and timeouts. `--limit 0` (the default) tries all blank excerpts; use a limit
+without a summary. It streams the HTML head (up to 2 MiB), stopping at the end of
+the head or the start of the body, while retaining guarded public-URL fetching
+and timeouts. A head exceeding 2 MiB is reported as a page fetch failure.
+`--limit 0` (the default) tries all blank excerpts; use a limit
 to control traffic. It skips hidden articles, articles with the site-hidden
 flag, and articles from hidden publications. Existing nonblank excerpts are
 never overwritten, including edits made during the run. Visibility is checked

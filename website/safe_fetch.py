@@ -19,6 +19,7 @@ Examples:
 """
 import ipaddress
 import socket
+from contextlib import contextmanager
 from socket import timeout as SocketTimeout
 from urllib.parse import urlsplit
 
@@ -132,8 +133,9 @@ def build_safe_session(retries=2, backoff=0.5, user_agent=None):
     return session
 
 
-def fetch(session, url, timeout=10.0, max_bytes=MAX_BYTES):
-    """Download a URL. Returns (bytes, response). Raises UnsafeURL or requests exceptions."""
+@contextmanager
+def open_safe_response(session, url, timeout=10.0):
+    """Open a streaming response using a session from build_safe_session."""
     check_scheme_and_host(url)
     try:
         response = session.get(url, timeout=timeout, allow_redirects=True, stream=True)
@@ -148,6 +150,12 @@ def fetch(session, url, timeout=10.0, max_bytes=MAX_BYTES):
     with response:
         response.raise_for_status()
         check_scheme_and_host(response.url)
+        yield response
+
+
+def fetch(session, url, timeout=10.0, max_bytes=MAX_BYTES):
+    """Download a URL. Returns (bytes, response). Raises UnsafeURL or requests exceptions."""
+    with open_safe_response(session, url, timeout) as response:
         body = bytearray()
         for chunk in response.iter_content(chunk_size=16384):
             body.extend(chunk)

@@ -1,5 +1,5 @@
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import requests
 from django.contrib import admin
@@ -10,7 +10,7 @@ from django.core.management.base import CommandError
 from django.db import IntegrityError, transaction
 from django.test import RequestFactory, SimpleTestCase, TestCase
 
-from website.excerpts import clean_excerpt, feed_excerpt, page_excerpt
+from website.excerpts import MAX_HEAD_BYTES, clean_excerpt, feed_excerpt, fetch_head_excerpt, page_excerpt
 from website.models import Articles, Sites
 from website.safe_fetch import UnsafeURL
 
@@ -41,6 +41,67 @@ class ExcerptExtractionTests(SimpleTestCase):
         self.assertEqual(page_excerpt('<meta name="twitter:description" content="Tweet">'), "Tweet")
         self.assertEqual(page_excerpt("<p>No description</p>"), "")
 
+    def make_stream(self, chunks, encoding="utf-8"):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.url = "https://example.com/article"
+        response.encoding = encoding
+        response.iter_content.return_value = iter(chunks)
+        session = MagicMock()
+        session.get.return_value = response
+        return session, response
+
+    def test_head_fetch_stops_before_large_body_and_preserves_metadata_priority(self):
+        def chunks():
+            yield (b'<html><head><meta name="description" content="Standard">'
+                   b'<script>const text = "</head>";</script>')
+            yield b'<meta property="og:description" content="Caf\xc3'
+            yield b'\xa9"></he'
+            yield b'ad><body><meta property="og:description" content="Body">'
+            self.fail("The response body should not be read after the head")
+
+        session, response = self.make_stream(chunks())
+        self.assertEqual(fetch_head_excerpt(session, response.url), "Café")
+        response.__exit__.assert_called_once()
+
+    def test_head_fetch_accepts_small_head_followed_by_oversized_body_in_same_chunk(self):
+        session, response = self.make_stream([
+            b'<head><meta name="description" content="Preview"></head>' + b"x" * MAX_HEAD_BYTES,
+        ])
+        self.assertEqual(fetch_head_excerpt(session, response.url), "Preview")
+
+    def test_head_fetch_accepts_head_exactly_at_two_mib_limit(self):
+        prefix = b"<head>"
+        suffix = b'<meta name="description" content="At the limit"></head>'
+        head = prefix + b"x" * (MAX_HEAD_BYTES - len(prefix) - len(suffix)) + suffix
+        session, response = self.make_stream([head[:MAX_HEAD_BYTES // 2], head[MAX_HEAD_BYTES // 2:]])
+        self.assertEqual(fetch_head_excerpt(session, response.url), "At the limit")
+
+    def test_head_fetch_rejects_head_larger_than_two_mib(self):
+        session, response = self.make_stream([b"<head>" + b"x" * MAX_HEAD_BYTES, b"</head>"])
+        with self.assertRaisesMessage(UnsafeURL, f"HTML head is larger than {MAX_HEAD_BYTES} bytes"):
+            fetch_head_excerpt(session, response.url)
+        response.__exit__.assert_called_once()
+
+    def test_head_fetch_stops_at_body_and_ignores_body_metadata(self):
+        session, response = self.make_stream([
+            b'<html><head><meta name="description" content="Head">'
+            b'<body><meta property="og:description" content="Body">',
+        ])
+        self.assertEqual(fetch_head_excerpt(session, response.url), "Head")
+
+    def test_head_fetch_reports_http_errors(self):
+        session, response = self.make_stream([])
+        response.raise_for_status.side_effect = requests.HTTPError("403 Forbidden")
+        with self.assertRaises(requests.HTTPError):
+            fetch_head_excerpt(session, response.url)
+        response.__exit__.assert_called_once()
+
+    def test_head_fetch_uses_detected_encoding_when_header_has_none(self):
+        session, response = self.make_stream([b'<head><meta name="description" content="caf\xe9"></head>'], None)
+        response.apparent_encoding = "windows-1252"
+        self.assertEqual(fetch_head_excerpt(session, response.url), "café")
+
 
 class ExcerptTests(TestCase):
     @classmethod
@@ -67,12 +128,12 @@ class ExcerptTests(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Articles.objects.filter(pk=self.first.pk).update(excerpt="x" * 251)
 
-    @patch("website.management.commands.backfill_excerpts.fetch_text", return_value=(PAGE, "https://example.com/second"))
+    @patch("website.management.commands.backfill_excerpts.fetch_head_excerpt", return_value="Page & preview")
     @patch("website.management.commands.backfill_excerpts.fetch", return_value=(FEED, None))
     def test_backfill_does_not_overwrite_concurrent_edits(self, fetch_feed, fetch_page):
         def change_excerpt(*args, **kwargs):
             Articles.objects.filter(pk=self.second.pk).update(excerpt="Edited while running")
-            return PAGE, self.second.url
+            return "Page & preview"
 
         fetch_page.side_effect = change_excerpt
         out = StringIO()
@@ -81,7 +142,7 @@ class ExcerptTests(TestCase):
         self.assertEqual(self.second.excerpt, "Edited while running")
         self.assertIn("excerpt changed or article is no longer public", out.getvalue())
 
-    @patch("website.management.commands.backfill_excerpts.fetch_text", return_value=(PAGE, "https://example.com/second"))
+    @patch("website.management.commands.backfill_excerpts.fetch_head_excerpt", return_value="Page & preview")
     @patch("website.management.commands.backfill_excerpts.fetch", return_value=(FEED, None))
     def test_backfill_only_attempts_public_articles_without_excerpts(self, fetch_feed, fetch_page):
         hidden_site = Sites.objects.create(
@@ -118,12 +179,12 @@ class ExcerptTests(TestCase):
         fetch_feed.assert_not_called()
         fetch_page.assert_not_called()
 
-    @patch("website.management.commands.backfill_excerpts.fetch_text", return_value=(PAGE, "https://example.com/second"))
+    @patch("website.management.commands.backfill_excerpts.fetch_head_excerpt", return_value="Page & preview")
     @patch("website.management.commands.backfill_excerpts.fetch", return_value=(FEED, None))
     def test_backfill_rechecks_visibility_before_saving(self, fetch_feed, fetch_page):
         def hide_site(*args, **kwargs):
             Sites.objects.filter(pk=self.site.pk).update(hidden=True)
-            return PAGE, self.second.url
+            return "Page & preview"
 
         fetch_page.side_effect = hide_site
         out = StringIO()
@@ -132,7 +193,7 @@ class ExcerptTests(TestCase):
         self.assertEqual(self.second.excerpt, "")
         self.assertIn("article is no longer public", out.getvalue())
 
-    @patch("website.management.commands.backfill_excerpts.fetch_text", return_value=(PAGE, "https://example.com/second"))
+    @patch("website.management.commands.backfill_excerpts.fetch_head_excerpt", return_value="Page & preview")
     @patch("website.management.commands.backfill_excerpts.fetch", return_value=(FEED, None))
     def test_backfill_preview_and_save_only_blanks(self, fetch_feed, fetch_page):
         out = StringIO()
@@ -151,7 +212,7 @@ class ExcerptTests(TestCase):
         self.assertEqual(self.second.excerpt, "Page & preview")
         self.assertEqual(self.saved.excerpt, "Keep this")
 
-    @patch("website.management.commands.backfill_excerpts.fetch_text", side_effect=UnsafeURL("blocked"))
+    @patch("website.management.commands.backfill_excerpts.fetch_head_excerpt", side_effect=UnsafeURL("blocked"))
     @patch("website.management.commands.backfill_excerpts.fetch", side_effect=requests.ConnectionError("offline"))
     def test_backfill_reports_failed_feed_and_pages(self, fetch_feed, fetch_page):
         err = StringIO()

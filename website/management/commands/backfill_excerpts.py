@@ -11,9 +11,9 @@ import requests
 
 from django.core.management.base import BaseCommand, CommandError
 
-from website.excerpts import feed_excerpt, page_excerpt
+from website.excerpts import feed_excerpt, fetch_head_excerpt
 from website.feed import visible_articles
-from website.safe_fetch import UnsafeURL, build_safe_session, fetch, fetch_text
+from website.safe_fetch import UnsafeURL, build_safe_session, fetch
 
 
 class Command(BaseCommand):
@@ -59,8 +59,7 @@ class Command(BaseCommand):
                 if not excerpt:
                     source = "page metadata"
                     try:
-                        page, _ = fetch_text(session, article.url, timeout=timeout, max_bytes=1048576)
-                        excerpt = page_excerpt(page)
+                        excerpt = fetch_head_excerpt(session, article.url, timeout=timeout)
                     except (requests.RequestException, UnsafeURL) as exc:
                         failures += 1
                         self.stderr.write(f"Article {article.pk}: page fetch failed: {exc}")
